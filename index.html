@@ -48,6 +48,15 @@ select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:1
 <tr><td>IIR (Butterworth, order 22)</td><td id="mIirSnr">—</td><td id="mIirGain">—</td><td id="mIirRmse">—</td></tr></table>
 <div class="winnerbanner" id="segWinner">Winner for this segment: —</div>
 <p style="color:#8fa8bf">Waveforms and metrics were computed with the same Python pipeline as the submission (FIR <code>firwin</code>+<code>filtfilt</code>, IIR SOS <code>sosfiltfilt</code>, padlen=0) for <b>all 2,880 test segments</b> — whichever segment is picked, its real result is what you see. In the Python code the same choice is <code>pick_segment.py</code>.</p></div>
+<div class="panel"><h2 id="anaTitle">📊 Analysis for the chosen segment</h2>
+<p style="color:#8fa8bf">Every chart below is computed live from <b style="color:#e6f1ff">the segment you picked above</b> — pick another segment and the time domain, noise, and frequency views all follow it.</p>
+<div class="grid2">
+<div class="panel"><h2>🔎 Where is the noise? — chosen segment</h2><canvas id="anaNoise" width="1100" height="600"></canvas>
+<p style="color:#8fa8bf">Clean spectrum (keep, blue) vs the noise alone — noisy minus clean (remove, orange), computed by FFT from the chosen segment's own signals.</p></div>
+<div class="panel"><h2>🎛️ Filter magnitude responses</h2><canvas id="anaResp" width="1100" height="600"></canvas>
+<p style="color:#8fa8bf">FIR (teal) vs IIR (pink). These two curves are properties of the filter designs, so they are the same for every segment — what changes per segment is the signal they act on, shown in the other charts.</p></div></div>
+<h2 style="margin-top:18px">📈 Outputs — frequency domain, chosen segment</h2><canvas id="anaSpec" width="2200" height="600"></canvas>
+<p style="color:#8fa8bf">Spectra of the chosen segment: noisy input (red), FIR output (teal), IIR output (pink) — FFT computed in your browser from that segment's decoded signals.</p></div>
 <div class="panel" style="border-color:#1de9b6"><h2>🧪 Run the 50-segment evaluation yourself</h2>
 <p style="line-height:1.7">Don't take the chart above on faith — run it. <b>Choose a starting segment</b> and the page evaluates <b>exactly 50 consecutive test segments</b> from that point, using the real per-segment results of the same Python pipeline, then decides the winner by segment wins, mean gain, mean RMSE and a Wilcoxon signed-rank test.</p>
 <div class="ctl"><label for="evalStart">STARTING SEGMENT (1–2831)</label><input type="text" id="evalStart" value="1" inputmode="numeric" autocomplete="off">
@@ -57,18 +66,6 @@ select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:1
 <canvas id="evalDyn" width="2200" height="620"></canvas>
 <div class="cards" id="evalResults"></div>
 <div class="winnerbanner" id="evalWinner">Overall winner: —</div><p style="color:#8fa8bf">The p-value above is the browser's normal approximation of the Wilcoxon signed-rank test. For the default batch (segments 1–50), the exact Python/SciPy value is p = 8.0×10⁻¹⁰ — same conclusion.</p></div>
-<div class="panel" style="background:#081120"><h2>📌 Worked example — segment 100 (fixed example only)</h2>
-<p style="line-height:1.7;color:#8fa8bf">The panels below analyse <b style="color:#e6f1ff">one fixed example</b> — segment 100, the segment from the original MATLAB run — in depth: time domain, spectra, filter responses and the MATLAB-vs-Python fidelity check. They are an example, not the tool: to run a different segment, use the input at the top of this page.</p></div>
-<div class="panel"><h2>🫀 Example segment 100 — time domain (real data, all 1024 samples)</h2>
-<div class="btns"><button id="play">▶ Play sweep</button><button data-s="clean" class="on">Clean</button><button data-s="noisy" class="on">Noisy</button><button data-s="fir" class="on">FIR output</button><button data-s="iir" class="on">IIR output</button></div>
-<canvas id="ecg" width="2200" height="600"></canvas>
-<p style="color:#8fa8bf">This is a hard segment: the noise (baseline wander + muscle artifact + electrode motion) carries heavy energy inside the 0.5–40 Hz band itself, so no bandpass can fully clean it. The FIR tracks the clean QRS complexes best; the IIR output drifts more.</p></div>
-<div class="grid2">
-<div class="panel"><h2>🔎 Where is the noise?</h2><canvas id="wn" width="1100" height="600"></canvas>
-<p style="color:#8fa8bf">Clean spectrum (keep) vs the noise alone — noisy minus clean (remove). They overlap across the whole band: that overlap is exactly why the gains on this segment are modest.</p></div>
-<div class="panel"><h2>🎛️ Filter magnitude responses</h2><canvas id="resp" width="1100" height="600"></canvas>
-<p style="color:#8fa8bf">FIR (teal): brick-wall at 40 Hz, ~−80 dB stopband. IIR (pink): smooth Butterworth rolloff from the buttord specs (Rp 1 dB, Rs 40 dB, Ws 0.1/60 Hz).</p></div></div>
-<div class="panel"><h2>📈 Outputs — frequency domain</h2><canvas id="spec" width="2200" height="600"></canvas></div>
 <div class="panel"><h2>📊 Conversion fidelity — Python vs the original MATLAB table (segment 100)</h2>
 <table><tr><th>Signal</th><th>SNR — MATLAB</th><th>SNR — Python</th><th>RMSE — MATLAB</th><th>RMSE — Python</th></tr>
 <tr><td>Noisy input</td><td>−3.3246 dB</td><td class="best">−3.3246 dB</td><td>0.33329</td><td class="best">0.33329</td></tr>
@@ -107,19 +104,7 @@ python pick_segment.py 1440       # or pass it directly</pre>
 <p style="color:#8fa8bf">Scope: the test split only (XTest/TTest), exactly as in the original <code>s1_load.m</code>. The file also contains train (38,400) and valid (4,800) splits — those exist for machine-learning denoisers that learn from data. FIR/IIR filters here are <i>designed</i> from specifications, not trained, so evaluation on the test set is the whole methodology.</p></div>
 </div><div class="foot">SEDS · DSP (EEN-325) CEP Fall 2026 · Instructor: Prof. Dr. Amina Jameel · Deadline 7 Dec 2026<br>
 Data: MIT-BIH Arrhythmia + Noise Stress Test Databases (PhysioNet, ODC-By v1.0), via the MathWorks PhysioNetMITBIH package · Python: NumPy / SciPy / Matplotlib</div>
-<script src="data_time.js"></script><script src="data_freq.js"></script><script>const D=Object.assign({},window.DT,window.DF);const COL={clean:'#40c4ff',noisy:'#ff5252',fir:'#1de9b6',iir:'#e040fb',noise:'#ffb74d'};
-let show={clean:1,noisy:1,fir:1,iir:1},sweep=1,playing=false;
-function plot(cv,series,ymin,ymax,xmax){const c=cv.getContext('2d'),W=cv.width,H=cv.height;c.clearRect(0,0,W,H);
-c.strokeStyle='#12314a';for(let i=0;i<=10;i++){c.beginPath();c.moveTo(W*i/10,0);c.lineTo(W*i/10,H);c.stroke();c.beginPath();c.moveTo(0,H*i/10);c.lineTo(W,H*i/10);c.stroke();}
-series.forEach(([key,data,col,xs])=>{if(key in show&&!show[key])return;c.strokeStyle=col;c.lineWidth=2.2;c.beginPath();
-const n=Math.floor(data.length*sweep);for(let i=0;i<n;i++){const x=W*(xs?xs[i]/xmax:i/(data.length-1)),y=H-(data[i]-ymin)/(ymax-ymin)*H;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();});}
-function draw(){plot(document.getElementById('ecg'),[['clean',D.clean,COL.clean],['noisy',D.noisy,COL.noisy],['fir',D.fir,COL.fir],['iir',D.iir,COL.iir]],-0.8,2.0);
-plot(document.getElementById('wn'),[['x',D.spec.clean,COL.clean,D.spec.f],['x',D.spec.noise,COL.noise,D.spec.f]],-60,50,150);
-plot(document.getElementById('resp'),[['x',D.resp.fir,COL.fir,D.resp.f],['x',D.resp.iir,COL.iir,D.resp.f]],-100,5,150);
-plot(document.getElementById('spec'),[['x',D.spec.noisy,COL.noisy,D.spec.f],['x',D.spec.fir,COL.fir,D.spec.f],['x',D.spec.iir,COL.iir,D.spec.f]],-60,50,150);}
-document.querySelectorAll('button[data-s]').forEach(b=>b.onclick=()=>{show[b.dataset.s]=!show[b.dataset.s];b.classList.toggle('on');draw();});
-document.getElementById('play').onclick=()=>{if(playing)return;playing=true;sweep=0;const iv=setInterval(()=>{sweep+=0.01;draw();if(sweep>=1){sweep=1;playing=false;clearInterval(iv);}},20);};
-draw();</script>
+<script src="data_freq.js"></script>
 
 <script src="metrics.js"></script>
 <script>
@@ -161,7 +146,7 @@ async function loadSegment(k){const msg=document.getElementById('segMsg');segK=k
  document.getElementById('segInput').value=k;document.getElementById('segRange').value=k;
  msg.className='msg';msg.textContent='Loading segment '+k+' from the dataset…';
  try{const idx=Math.floor((k-1)/SHARD);await loadShard(idx);const shard=window.SEG_SHARDS[idx];
-  segSignals=decodeSeg(shard,k-shard.start);plotSeg();renderSegMetrics(k);
+  segSignals=decodeSeg(shard,k-shard.start);plotSeg();renderSegMetrics(k);drawAnalysis(k);
   msg.className='msg ok';msg.textContent='✓ Segment '+k+' loaded from XTest/TTest — its own real signals and results.';}
  catch(e){msg.className='msg err';msg.textContent='Could not load segment '+k+' data. Check your connection and try again.';}}
 function loadFromInput(){const r=parseSeg(document.getElementById('segInput').value,N,'segment number');
@@ -173,6 +158,32 @@ document.getElementById('segRange').addEventListener('change',e=>loadFromInput()
 document.getElementById('segRand').onclick=()=>loadSegment(1+Math.floor(Math.random()*N));
 document.querySelectorAll('.segQuick').forEach(b=>b.onclick=()=>loadSegment(parseInt(b.dataset.k,10)));
 document.querySelectorAll('button[data-t]').forEach(b=>b.onclick=()=>{segShow[b.dataset.t]=!segShow[b.dataset.t];b.classList.toggle('on');plotSeg();});
+/* ---------- per-segment frequency analysis (FFT in the browser) ---------- */
+function fftMagDb(x){const n=x.length;const re=new Float64Array(n),im=new Float64Array(n);
+ for(let i=0;i<n;i++)re[i]=x[i];
+ for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;
+  if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}
+ for(let len=2;len<=n;len<<=1){const ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang);
+  for(let i=0;i<n;i+=len){let cwr=1,cwi=0;for(let j=0;j<len/2;j++){
+   const ur=re[i+j],ui=im[i+j],vr=re[i+j+len/2]*cwr-im[i+j+len/2]*cwi,vi=re[i+j+len/2]*cwi+im[i+j+len/2]*cwr;
+   re[i+j]=ur+vr;im[i+j]=ui+vi;re[i+j+len/2]=ur-vr;im[i+j+len/2]=ui-vi;
+   const t=cwr*wr-cwi*wi;cwi=cwr*wi+cwi*wr;cwr=t;}}}
+ const f=[],db=[];for(let i=0;i<=n/2;i++){f.push(i*300/n);db.push(20*Math.log10(Math.hypot(re[i],im[i])/n+1e-12));}
+ return{f,db};}
+function plotSpec(cv,series,ymin,ymax){const c=cv.getContext('2d'),W=cv.width,H=cv.height;c.clearRect(0,0,W,H);
+ c.strokeStyle='#12314a';for(let i=0;i<=10;i++){c.beginPath();c.moveTo(W*i/10,0);c.lineTo(W*i/10,H);c.stroke();c.beginPath();c.moveTo(0,H*i/10);c.lineTo(W,H*i/10);c.stroke();}
+ series.forEach(s=>{c.strokeStyle=s.col;c.lineWidth=2.2;c.beginPath();
+  for(let i=0;i<s.db.length;i++){const x=W*s.f[i]/150,y=H-(s.db[i]-ymin)/(ymax-ymin)*H;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();});}
+function specRange(specs){let lo=1e9,hi=-1e9;specs.forEach(s=>s.db.forEach(v=>{if(v<lo)lo=v;if(v>hi)hi=v;}));
+ lo=Math.floor((lo-6)/10)*10;hi=Math.ceil((hi+6)/10)*10;return[lo,hi];}
+function drawAnalysis(k){if(!segSignals)return;const s=segSignals;
+ const noise=new Float32Array(1024);for(let i=0;i<1024;i++)noise[i]=s.noisy[i]-s.clean[i];
+ const sc=fftMagDb(s.clean),sn=fftMagDb(noise),sy=fftMagDb(s.noisy),sf=fftMagDb(s.fir),si=fftMagDb(s.iir);
+ let r=specRange([sc,sn]);plotSpec(document.getElementById('anaNoise'),[{...sc,col:'#40c4ff'},{...sn,col:'#ffb74d'}],r[0],r[1]);
+ r=specRange([sy,sf,si]);plotSpec(document.getElementById('anaSpec'),[{...sy,col:'#ff5252'},{...sf,col:'#1de9b6'},{...si,col:'#e040fb'}],r[0],r[1]);
+ document.getElementById('anaTitle').textContent='📊 Analysis for segment '+k+' — the one you chose';}
+function drawResp(){const DF=window.DF;if(!DF||!DF.resp)return;
+ plotSpec(document.getElementById('anaResp'),[{f:DF.resp.f,db:DF.resp.fir,col:'#1de9b6'},{f:DF.resp.f,db:DF.resp.iir,col:'#e040fb'}],-100,5);}
 /* ---------- 50-segment evaluation ---------- */
 function median(a){const s=[...a].sort((x,y)=>x-y);const m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2;}
 function mean(a){return a.reduce((x,y)=>x+y,0)/a.length;}
@@ -212,5 +223,5 @@ function evalFromInput(){const r=parseSeg(document.getElementById('evalStart').v
 document.getElementById('evalGo').onclick=evalFromInput;
 document.getElementById('evalStart').addEventListener('keydown',e=>{if(e.key==='Enter')evalFromInput();});
 document.querySelectorAll('.evalQuick').forEach(b=>b.onclick=()=>{document.getElementById('evalStart').value=b.dataset.s;runEval(parseInt(b.dataset.s,10));});
-runEval(1);loadSegment(100);
+drawResp();runEval(1);loadSegment(100);
 </script></body></html>
