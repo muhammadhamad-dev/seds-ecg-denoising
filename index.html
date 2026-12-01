@@ -120,8 +120,7 @@ function plotSeg(){const cv=document.getElementById('segChart');if(!cv||!segSign
  const cols={clean:'#40c4ff',noisy:'#ff5252',fir:'#1de9b6',iir:'#e040fb'};
  ['clean','noisy','fir','iir'].forEach(k=>{if(!segShow[k])return;const d=segSignals[k];c.strokeStyle=cols[k];c.lineWidth=2.2;c.beginPath();
   for(let i=0;i<d.length;i++){const x=W*i/(d.length-1),y=H-(d[i]-lo)/(hi-lo)*H;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();});
- c.font='24px sans-serif';c.fillStyle='#40c4ff';c.fillText('Clean',40,36);c.fillStyle='#ff5252';c.fillText('Noisy',170,36);
- c.fillStyle='#1de9b6';c.fillText('FIR',300,36);c.fillStyle='#e040fb';c.fillText('IIR',390,36);
+ c.font='24px sans-serif';let lx=40;[['clean','Clean','#40c4ff'],['noisy','Noisy','#ff5252'],['fir','FIR','#1de9b6'],['iir','IIR','#e040fb']].forEach(([k,label,col])=>{if(!segShow[k])return;c.fillStyle=col;c.fillText(label,lx,36);lx+=label.length*15+34;});
  c.fillStyle='#8fa8bf';c.fillText('Segment '+segK+' of 2880 · 1024 samples · Fs 300 Hz',1500,36);}
 function renderSegMetrics(k){const i=k-1;const g=id=>document.getElementById(id);
  g('mInSnr').textContent=M.input_snr[i].toFixed(2);g('mInRmse').textContent=f4(M.input_rmse[i]);
