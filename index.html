@@ -66,12 +66,6 @@ select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:1
 <canvas id="evalDyn" width="2200" height="620"></canvas>
 <div class="cards" id="evalResults"></div>
 <div class="winnerbanner" id="evalWinner">Overall winner: —</div><p style="color:#8fa8bf">The p-value above is the browser's normal approximation of the Wilcoxon signed-rank test. For the default batch (segments 1–50), the exact Python/SciPy value is p = 8.0×10⁻¹⁰ — same conclusion.</p></div>
-<div class="panel"><h2>📊 Conversion fidelity — Python vs the original MATLAB table (segment 100)</h2>
-<table><tr><th>Signal</th><th>SNR — MATLAB</th><th>SNR — Python</th><th>RMSE — MATLAB</th><th>RMSE — Python</th></tr>
-<tr><td>Noisy input</td><td>−3.3246 dB</td><td class="best">−3.3246 dB</td><td>0.33329</td><td class="best">0.33329</td></tr>
-<tr><td>FIR (Hamming, order 300)</td><td>−1.4157 dB (+1.9089)</td><td class="best">−1.4157 dB (+1.9089)</td><td>0.26754</td><td class="best">0.26754</td></tr>
-<tr><td>IIR (Butterworth, order 22)</td><td>−3.7548 dB (−0.4303)</td><td>−3.7427 dB (−0.4181)</td><td>0.35022</td><td>0.34973</td></tr></table>
-<p style="color:#8fa8bf">Noisy and FIR match MATLAB to all four decimals. The IIR agrees within 0.012 dB — the residual is MATLAB↔SciPy buttord rounding plus filtfilt edge handling (SciPy's default long SOS extension alone shifts this result ~0.9 dB on a 1024-sample segment; the conversion uses the MATLAB-equivalent setting and documents it).</p></div>
 <div class="panel"><h2>🛡️ Input validation — what the Python version adds</h2>
 <div class="chk">✓ Dataset file exists, is a non-empty .mat, and contains XTest + TTest<br>
 ✓ Segment index is an integer in range (1…2880) — MATLAB-style 1-based, converted safely<br>
@@ -80,7 +74,7 @@ select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:1
 ✓ IIR stopband strictly contains the passband · 0 &lt; Rp &lt; Rs · FIR order a positive integer<br>
 ✓ <b>No synthetic fallback:</b> invalid input stops the run with a clear error — results can never come from invented data. 19 automated checks in <code>test_validation.py</code> all pass.</div></div>
 <div class="panel"><h2>🐍 The conversion (MATLAB → SciPy)</h2>
-<pre>s1  loadmat(ECG.mat) → XTest[99], TTest[99]      # k=100, 1-based → 0-based
+<pre>s1  loadmat(ECG.mat) → XTest[k-1], TTest[k-1]  # any segment k, 1-based → 0-based
 s3  firwin(301, [0.5, 40], 'hamming', fs=300)    # = fir1(300, Wn, 'bandpass')
     filtfilt(b, 1, noisy)                        # zero-phase, as in MATLAB
 s4  buttord([0.5,40], [0.1,60], 1, 40) → n = 11  # bandpass order 22
@@ -92,15 +86,7 @@ s5  SNR = 10·log10( Σclean² / Σ(clean−y)² ),  RMSE = √( mean((clean−y
 <p style="line-height:1.7">The loader (<code>load_any.py</code>) takes any segment number, validates it, and runs the identical pipeline — nothing is hard-coded to segment 100. At run time, <code>pick_segment.py</code> asks for the segment, validates the typed input first, and only then filters:</p>
 <pre>python pick_segment.py            # Enter segment number (1..2880):
 python pick_segment.py 1440       # or pass it directly</pre>
-<div class="chk">✓ <b>Accepted &amp; fully processed:</b> 1 · 500 · 1440 · 2879 · 2880 (boundaries + in-between)<br>
-✓ <b>Rejected before anything runs:</b> empty input · <code>abc</code> · <code>3.5</code> · <code>0</code> · <code>-7</code> · <code>2881</code> · <code>99999</code> · <code>10a</code> · <code>1e3</code><br>
-✓ <b>Filterability check:</b> a segment must be longer than 3× the FIR order for zero-phase filtering (1024 &gt; 900 ✓)</div>
-<table><tr><th>Spot-check (test)</th><th>Input SNR</th><th>FIR gain</th><th>IIR gain</th><th>Winner</th></tr>
-<tr><td>Segment 1</td><td>−0.52 dB</td><td>+3.31</td><td>+1.15</td><td class="best">FIR</td></tr>
-<tr><td>Segment 500</td><td>−1.38 dB</td><td>+4.96</td><td>+5.07</td><td class="best">IIR</td></tr>
-<tr><td>Segment 1440</td><td>−9.90 dB</td><td>+2.01</td><td>+0.68</td><td class="best">FIR</td></tr>
-<tr><td>Segment 2879</td><td>+8.80 dB</td><td>+0.76</td><td>+0.51</td><td class="best">FIR</td></tr>
-<tr><td>Segment 2880</td><td>+2.78 dB</td><td>+1.83</td><td>+0.02</td><td class="best">FIR</td></tr></table>
+<div class="chk">✓ The same validation runs live in the segment tool at the top of this page — type an invalid entry there and it is rejected before anything loads.<br>✓ <b>Filterability check:</b> a segment must be longer than 3× the FIR order for zero-phase filtering (1024 &gt; 900 ✓)</div>
 <p style="color:#8fa8bf">Scope: the test split only (XTest/TTest), exactly as in the original <code>s1_load.m</code>. The file also contains train (38,400) and valid (4,800) splits — those exist for machine-learning denoisers that learn from data. FIR/IIR filters here are <i>designed</i> from specifications, not trained, so evaluation on the test set is the whole methodology.</p></div>
 </div><div class="foot">SEDS · DSP (EEN-325) CEP Fall 2026 · Instructor: Prof. Dr. Amina Jameel · Deadline 7 Dec 2026<br>
 Data: MIT-BIH Arrhythmia + Noise Stress Test Databases (PhysioNet, ODC-By v1.0), via the MathWorks PhysioNetMITBIH package · Python: NumPy / SciPy / Matplotlib</div>
