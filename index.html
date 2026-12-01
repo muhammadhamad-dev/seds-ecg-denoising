@@ -25,13 +25,13 @@ pre{background:#03070c;padding:16px;border-radius:12px;overflow:auto;color:#a7f3
 select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:10px;padding:10px}</style></head><body>
 <div class="hero"><span class="badge">BAHRIA UNIVERSITY · DSP EEN-325 · CEP FALL 2026 · BEE-6A</span>
 <h1>SEDS — ECG Denoising, Python Edition</h1>
-<p class="sub">A faithful Python conversion of the original MATLAB CEP (<b>Main.m → s1…s5</b>), run on the real PhysioNet MIT-BIH denoising dataset — <b>Fs 300 Hz, segment k = 100, 1024 samples</b> — with <b style="color:#1de9b6">full input validation added</b>. Same designs: FIR Hamming order 300 vs IIR Butterworth order 22 (buttord), both bandpass 0.5–40 Hz, both zero-phase.</p></div>
+<p class="sub">A faithful Python conversion of the original MATLAB CEP (<b>Main.m → s1…s5</b>), run on the real PhysioNet MIT-BIH denoising dataset — <b>Fs 300 Hz, 1024 samples per segment, all 2,880 test segments</b> — with <b style="color:#1de9b6">full input validation</b> and a <b style="color:#1de9b6">live segment input: you pick the segment</b>. Same designs: FIR Hamming order 300 vs IIR Butterworth order 22 (buttord), both bandpass 0.5–40 Hz, both zero-phase.</p></div>
 <div class="wrap">
 <div class="cards">
-<div class="card"><h3>NOISY INPUT · SEGMENT 100</h3><div class="big">−3.32 dB</div><div>SNR · RMSE 0.3333</div></div>
-<div class="card win"><h3>METHOD 1 — FIR · HAMMING 300</h3><div class="big" style="color:#1de9b6">−1.42 dB</div><div>+1.91 dB gain · RMSE 0.2675</div><div class="tag">★ BETTER OF THE TWO</div></div>
-<div class="card"><h3>METHOD 2 — IIR · BUTTERWORTH 22</h3><div class="big" style="color:#e040fb">−3.74 dB</div><div>−0.42 dB gain · RMSE 0.3497</div><div>Slightly worse than input on this segment</div></div>
-<div class="card"><h3>VALIDATION</h3><div class="big">19 / 19</div><div>input checks pass — bad data is rejected, never silently fixed</div></div>
+<div class="card"><h3>TEST SEGMENTS YOU CAN PICK</h3><div class="big">2,880</div><div>XTest / TTest — pick any one in the tool below</div></div>
+<div class="card"><h3>EVERY SEGMENT</h3><div class="big">1024 samples</div><div>Fs 300 Hz · bandpass 0.5–40 Hz · zero-phase</div></div>
+<div class="card win"><h3>ACROSS ALL 2,880 SEGMENTS</h3><div class="big" style="color:#1de9b6">FIR wins 2,375</div><div>mean gain +2.80 vs +1.79 dB · IIR wins 505</div><div class="tag">★ OVERALL WINNER: FIR</div></div>
+<div class="card"><h3>VALIDATION</h3><div class="big">19 / 19</div><div>input checks pass — bad input is rejected, never silently fixed</div></div>
 </div>
 <div class="panel" style="border-color:#1de9b6"><h2>🎛️ Pick YOUR segment — give the input from your side</h2>
 <p style="line-height:1.7">This is the live tool, not a fixed demo. <b>Type any segment number from the test dataset (1 … 2880)</b> — or drag the slider — and the page loads <b>that exact segment</b> from the PhysioNet MIT-BIH test split (XTest/TTest), plots its clean / noisy / FIR / IIR signals, and computes its SNR, gain, RMSE and winner on the spot. Invalid entries (empty, letters, decimals, 0, above 2880) are rejected before anything loads.</p>
@@ -48,7 +48,18 @@ select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:1
 <tr><td>IIR (Butterworth, order 22)</td><td id="mIirSnr">—</td><td id="mIirGain">—</td><td id="mIirRmse">—</td></tr></table>
 <div class="winnerbanner" id="segWinner">Winner for this segment: —</div>
 <p style="color:#8fa8bf">Waveforms and metrics were computed with the same Python pipeline as the submission (FIR <code>firwin</code>+<code>filtfilt</code>, IIR SOS <code>sosfiltfilt</code>, padlen=0) for <b>all 2,880 test segments</b> — whichever segment is picked, its real result is what you see. In the Python code the same choice is <code>pick_segment.py</code>.</p></div>
-<div class="panel"><h2>🫀 Segment 100 — time domain (real data, all 1024 samples)</h2>
+<div class="panel" style="border-color:#1de9b6"><h2>🧪 Run the 50-segment evaluation yourself</h2>
+<p style="line-height:1.7">Don't take the chart above on faith — run it. <b>Choose a starting segment</b> and the page evaluates <b>exactly 50 consecutive test segments</b> from that point, using the real per-segment results of the same Python pipeline, then decides the winner by segment wins, mean gain, mean RMSE and a Wilcoxon signed-rank test.</p>
+<div class="ctl"><label for="evalStart">STARTING SEGMENT (1–2831)</label><input type="text" id="evalStart" value="1" inputmode="numeric" autocomplete="off">
+<button id="evalGo" class="on">▶ Evaluate 50 segments</button>
+<span style="color:#8fa8bf">Quick:</span><button class="evalQuick" data-s="1">1–50</button><button class="evalQuick" data-s="100">100–149</button><button class="evalQuick" data-s="1000">1000–1049</button><button class="evalQuick" data-s="2831">2831–2880</button></div>
+<div class="msg" id="evalMsg"></div>
+<canvas id="evalDyn" width="2200" height="620"></canvas>
+<div class="cards" id="evalResults"></div>
+<div class="winnerbanner" id="evalWinner">Overall winner: —</div><p style="color:#8fa8bf">The p-value above is the browser's normal approximation of the Wilcoxon signed-rank test. For the default batch (segments 1–50), the exact Python/SciPy value is p = 8.0×10⁻¹⁰ — same conclusion.</p></div>
+<div class="panel" style="background:#081120"><h2>📌 Worked example — segment 100 (fixed example only)</h2>
+<p style="line-height:1.7;color:#8fa8bf">The panels below analyse <b style="color:#e6f1ff">one fixed example</b> — segment 100, the segment from the original MATLAB run — in depth: time domain, spectra, filter responses and the MATLAB-vs-Python fidelity check. They are an example, not the tool: to run a different segment, use the input at the top of this page.</p></div>
+<div class="panel"><h2>🫀 Example segment 100 — time domain (real data, all 1024 samples)</h2>
 <div class="btns"><button id="play">▶ Play sweep</button><button data-s="clean" class="on">Clean</button><button data-s="noisy" class="on">Noisy</button><button data-s="fir" class="on">FIR output</button><button data-s="iir" class="on">IIR output</button></div>
 <canvas id="ecg" width="2200" height="600"></canvas>
 <p style="color:#8fa8bf">This is a hard segment: the noise (baseline wander + muscle artifact + electrode motion) carries heavy energy inside the 0.5–40 Hz band itself, so no bandpass can fully clean it. The FIR tracks the clean QRS complexes best; the IIR output drifts more.</p></div>
@@ -58,7 +69,7 @@ select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:1
 <div class="panel"><h2>🎛️ Filter magnitude responses</h2><canvas id="resp" width="1100" height="600"></canvas>
 <p style="color:#8fa8bf">FIR (teal): brick-wall at 40 Hz, ~−80 dB stopband. IIR (pink): smooth Butterworth rolloff from the buttord specs (Rp 1 dB, Rs 40 dB, Ws 0.1/60 Hz).</p></div></div>
 <div class="panel"><h2>📈 Outputs — frequency domain</h2><canvas id="spec" width="2200" height="600"></canvas></div>
-<div class="panel"><h2>📊 Comparison — Python vs the original MATLAB table</h2>
+<div class="panel"><h2>📊 Conversion fidelity — Python vs the original MATLAB table (segment 100)</h2>
 <table><tr><th>Signal</th><th>SNR — MATLAB</th><th>SNR — Python</th><th>RMSE — MATLAB</th><th>RMSE — Python</th></tr>
 <tr><td>Noisy input</td><td>−3.3246 dB</td><td class="best">−3.3246 dB</td><td>0.33329</td><td class="best">0.33329</td></tr>
 <tr><td>FIR (Hamming, order 300)</td><td>−1.4157 dB (+1.9089)</td><td class="best">−1.4157 dB (+1.9089)</td><td>0.26754</td><td class="best">0.26754</td></tr>
@@ -80,24 +91,6 @@ s4  buttord([0.5,40], [0.1,60], 1, 40) → n = 11  # bandpass order 22
     sosfiltfilt(sos, noisy, padlen=0)            # MATLAB-equivalent edges
 s5  SNR = 10·log10( Σclean² / Σ(clean−y)² ),  RMSE = √( mean((clean−y)²) )</pre>
 <p style="color:#8fa8bf">SOS form is not optional: the equivalent 22nd-order direct-form (b, a) filter is numerically unstable — exactly why the MATLAB original used zp2sos.</p></div>
-<div class="panel"><h2>🏆 The verdict across 50 segments — which filter actually wins?</h2>
-<p style="line-height:1.7">One segment can mislead — segment 100 above is actually one of the IIR's worst. So both filters were run on <b>test segments k = 1…50</b> through the same validated pipeline (<code>evaluate_segments.py</code>). Per-segment SNR gain (dB):</p>
-<canvas id="eval" width="2200" height="620"></canvas>
-<div class="cards">
-<div class="card win"><h3>FIR WINS</h3><div class="big" style="color:#1de9b6">44 / 50</div><div>segments · IIR wins 6 · no ties</div></div>
-<div class="card"><h3>MEAN SNR GAIN</h3><div class="big">+3.56 vs +2.53</div><div>FIR vs IIR (dB) · median +3.16 vs +2.19</div></div>
-<div class="card"><h3>MEAN RMSE</h3><div class="big">0.320 vs 0.359</div><div>FIR vs IIR — lower is better</div></div>
-<div class="card"><h3>WILCOXON SIGNED-RANK</h3><div class="big">p ≈ 8×10⁻¹⁰</div><div>FIR's advantage is statistically decisive</div><div class="tag">OVERALL WINNER: FIR</div></div></div>
-<p style="color:#8fa8bf">The IIR's 6 wins are segments 11, 31, 36, 39, 42 and 49 — on segment 39 it even posts the single best gain of the batch (+10.50 dB). But across the batch the FIR wins more often, by more, with lower error. <b style="color:#e6f1ff">Segment 100 alone pointed the wrong way for the IIR (it is negative there but +2.53 dB on average) — which is exactly why the verdict rests on 50 segments, not one.</b></p></div>
-<div class="panel" style="border-color:#1de9b6"><h2>🧪 Run the 50-segment evaluation yourself</h2>
-<p style="line-height:1.7">Don't take the chart above on faith — run it. <b>Choose a starting segment</b> and the page evaluates <b>exactly 50 consecutive test segments</b> from that point, using the real per-segment results of the same Python pipeline, then decides the winner by segment wins, mean gain, mean RMSE and a Wilcoxon signed-rank test.</p>
-<div class="ctl"><label for="evalStart">STARTING SEGMENT (1–2831)</label><input type="text" id="evalStart" value="1" inputmode="numeric" autocomplete="off">
-<button id="evalGo" class="on">▶ Evaluate 50 segments</button>
-<span style="color:#8fa8bf">Quick:</span><button class="evalQuick" data-s="1">1–50</button><button class="evalQuick" data-s="100">100–149</button><button class="evalQuick" data-s="1000">1000–1049</button><button class="evalQuick" data-s="2831">2831–2880</button></div>
-<div class="msg" id="evalMsg"></div>
-<canvas id="evalDyn" width="2200" height="620"></canvas>
-<div class="cards" id="evalResults"></div>
-<div class="winnerbanner" id="evalWinner">Overall winner: —</div></div>
 <div class="panel"><h2>🎯 Works on ANY test segment Ma'am chooses — viva-proof</h2>
 <p style="line-height:1.7">The loader (<code>load_any.py</code>) takes any segment number, validates it, and runs the identical pipeline — nothing is hard-coded to segment 100. At run time, <code>pick_segment.py</code> asks for the segment, validates the typed input first, and only then filters:</p>
 <pre>python pick_segment.py            # Enter segment number (1..2880):
@@ -112,8 +105,6 @@ python pick_segment.py 1440       # or pass it directly</pre>
 <tr><td>Segment 2879</td><td>+8.80 dB</td><td>+0.76</td><td>+0.51</td><td class="best">FIR</td></tr>
 <tr><td>Segment 2880</td><td>+2.78 dB</td><td>+1.83</td><td>+0.02</td><td class="best">FIR</td></tr></table>
 <p style="color:#8fa8bf">Scope: the test split only (XTest/TTest), exactly as in the original <code>s1_load.m</code>. The file also contains train (38,400) and valid (4,800) splits — those exist for machine-learning denoisers that learn from data. FIR/IIR filters here are <i>designed</i> from specifications, not trained, so evaluation on the test set is the whole methodology.</p></div>
-<div class="panel"><h2>🏁 Verdict for segment 100</h2>
-<p style="line-height:1.7"><b style="color:#1de9b6">FIR wins this segment.</b> It is the only filter that improves the signal (+1.91 dB, RMSE 0.3333 → 0.2675). The IIR, despite meeting its buttord specs, ends slightly below the noisy input — a fair, data-driven result: with noise sitting inside the passband, filter choice matters more than filter sharpness, and the FIR's linear-phase, symmetric response preserves the QRS shape better here.</p></div>
 </div><div class="foot">SEDS · DSP (EEN-325) CEP Fall 2026 · Instructor: Prof. Dr. Amina Jameel · Deadline 7 Dec 2026<br>
 Data: MIT-BIH Arrhythmia + Noise Stress Test Databases (PhysioNet, ODC-By v1.0), via the MathWorks PhysioNetMITBIH package · Python: NumPy / SciPy / Matplotlib</div>
 <script src="data_time.js"></script><script src="data_freq.js"></script><script>const D=Object.assign({},window.DT,window.DF);const COL={clean:'#40c4ff',noisy:'#ff5252',fir:'#1de9b6',iir:'#e040fb',noise:'#ffb74d'};
@@ -129,18 +120,7 @@ plot(document.getElementById('spec'),[['x',D.spec.noisy,COL.noisy,D.spec.f],['x'
 document.querySelectorAll('button[data-s]').forEach(b=>b.onclick=()=>{show[b.dataset.s]=!show[b.dataset.s];b.classList.toggle('on');draw();});
 document.getElementById('play').onclick=()=>{if(playing)return;playing=true;sweep=0;const iv=setInterval(()=>{sweep+=0.01;draw();if(sweep>=1){sweep=1;playing=false;clearInterval(iv);}},20);};
 draw();</script>
-<script>const EF=[3.3053,2.8178,3.4634,1.5674,1.3292,5.0893,2.1808,1.7028,2.8332,1.4049,7.4485,-0.4290,2.5652,0.1441,7.2181,3.0864,2.7527,4.5955,6.1531,8.4361,4.8682,3.0350,4.5950,4.4234,2.7932,2.5827,3.3550,4.9908,3.1208,3.1812,3.3762,1.4314,2.0461,2.6402,3.0283,5.4673,5.2637,1.8175,8.1417,3.1411,4.0713,3.3257,3.2159,2.2847,6.7603,4.6575,5.6493,1.2742,1.5802,4.1334];
-const EI=[1.1467,0.7929,2.9443,0.8982,0.7681,4.3310,1.4421,0.6449,2.2641,0.6904,7.7063,-0.9881,1.3264,-2.2869,5.1493,1.2236,2.0418,2.0647,4.7334,5.5604,3.5800,2.8883,4.0188,4.0760,2.0141,0.1414,1.4997,3.1559,2.3903,2.5808,3.6603,0.1766,1.2672,2.1211,1.6318,5.9747,2.4097,0.6633,10.4971,3.0577,2.8424,3.4692,1.1561,0.3004,4.4791,3.8072,5.4346,-0.6499,1.7374,3.7156];
-(function(){const cv=document.getElementById('eval');if(!cv)return;const c=cv.getContext('2d'),W=cv.width,H=cv.height,lo=-2.5,hi=11;
-const Y=v=>H-(v-lo)/(hi-lo)*H;c.clearRect(0,0,W,H);c.strokeStyle='#12314a';c.fillStyle='#8fa8bf';c.font='22px sans-serif';
-for(let g=-2;g<=10;g+=2){c.beginPath();c.moveTo(0,Y(g));c.lineTo(W,Y(g));c.stroke();c.fillText((g>0?'+':'')+g,6,Y(g)-6);}
-c.strokeStyle='#5f7a90';c.beginPath();c.moveTo(0,Y(0));c.lineTo(W,Y(0));c.stroke();
-const bw=W/50;for(let i=0;i<50;i++){c.fillStyle='#1de9b6';const f=EF[i];c.fillRect(i*bw+2,Y(Math.max(f,0)),bw/2-3,Math.abs(Y(f)-Y(0)));
-c.fillStyle='#e040fb';const j=EI[i];c.fillRect(i*bw+bw/2+1,Y(Math.max(j,0)),bw/2-3,Math.abs(Y(j)-Y(0)));}
-c.setLineDash([8,6]);c.strokeStyle='#1de9b6';c.beginPath();c.moveTo(0,Y(3.56));c.lineTo(W,Y(3.56));c.stroke();
-c.strokeStyle='#e040fb';c.beginPath();c.moveTo(0,Y(2.53));c.lineTo(W,Y(2.53));c.stroke();c.setLineDash([]);
-c.fillStyle='#1de9b6';c.fillText('FIR gain (teal) · mean +3.56',60,34);c.fillStyle='#e040fb';c.fillText('IIR gain (pink) · mean +2.53',560,34);
-c.fillStyle='#8fa8bf';c.fillText('test segments k = 1 … 50',1700,34);})();</script>
+
 <script src="metrics.js"></script>
 <script>
 const M=window.SEG_METRICS, N=M?M.n:2880, SHARD=M?M.shardSize:120;
