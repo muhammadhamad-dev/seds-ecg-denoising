@@ -58,6 +58,29 @@ s4  buttord([0.5,40], [0.1,60], 1, 40) → n = 11  # bandpass order 22
     sosfiltfilt(sos, noisy, padlen=0)            # MATLAB-equivalent edges
 s5  SNR = 10·log10( Σclean² / Σ(clean−y)² ),  RMSE = √( mean((clean−y)²) )</pre>
 <p style="color:#8fa8bf">SOS form is not optional: the equivalent 22nd-order direct-form (b, a) filter is numerically unstable — exactly why the MATLAB original used zp2sos.</p></div>
+<div class="panel"><h2>🏆 The verdict across 50 segments — which filter actually wins?</h2>
+<p style="line-height:1.7">One segment can mislead — segment 100 above is actually one of the IIR's worst. So both filters were run on <b>test segments k = 1…50</b> through the same validated pipeline (<code>evaluate_segments.py</code>). Per-segment SNR gain (dB):</p>
+<canvas id="eval" width="2200" height="620"></canvas>
+<div class="cards">
+<div class="card win"><h3>FIR WINS</h3><div class="big" style="color:#1de9b6">44 / 50</div><div>segments · IIR wins 6 · no ties</div></div>
+<div class="card"><h3>MEAN SNR GAIN</h3><div class="big">+3.56 vs +2.53</div><div>FIR vs IIR (dB) · median +3.16 vs +2.19</div></div>
+<div class="card"><h3>MEAN RMSE</h3><div class="big">0.320 vs 0.359</div><div>FIR vs IIR — lower is better</div></div>
+<div class="card"><h3>WILCOXON SIGNED-RANK</h3><div class="big">p ≈ 8×10⁻¹⁰</div><div>FIR's advantage is statistically decisive</div><div class="tag">OVERALL WINNER: FIR</div></div></div>
+<p style="color:#8fa8bf">The IIR's 6 wins are segments 11, 31, 36, 39, 42 and 49 — on segment 39 it even posts the single best gain of the batch (+10.50 dB). But across the batch the FIR wins more often, by more, with lower error. <b style="color:#e6f1ff">Segment 100 alone pointed the wrong way for the IIR (it is negative there but +2.53 dB on average) — which is exactly why the verdict rests on 50 segments, not one.</b></p></div>
+<div class="panel"><h2>🎯 Works on ANY test segment Ma'am chooses — viva-proof</h2>
+<p style="line-height:1.7">The loader (<code>load_any.py</code>) takes any segment number, validates it, and runs the identical pipeline — nothing is hard-coded to segment 100. At run time, <code>pick_segment.py</code> asks for the segment, validates the typed input first, and only then filters:</p>
+<pre>python pick_segment.py            # Enter segment number (1..2880):
+python pick_segment.py 1440       # or pass it directly</pre>
+<div class="chk">✓ <b>Accepted &amp; fully processed:</b> 1 · 500 · 1440 · 2879 · 2880 (boundaries + in-between)<br>
+✓ <b>Rejected before anything runs:</b> empty input · <code>abc</code> · <code>3.5</code> · <code>0</code> · <code>-7</code> · <code>2881</code> · <code>99999</code> · <code>10a</code> · <code>1e3</code><br>
+✓ <b>Filterability check:</b> a segment must be longer than 3× the FIR order for zero-phase filtering (1024 &gt; 900 ✓)</div>
+<table><tr><th>Spot-check (test)</th><th>Input SNR</th><th>FIR gain</th><th>IIR gain</th><th>Winner</th></tr>
+<tr><td>Segment 1</td><td>−0.52 dB</td><td>+3.31</td><td>+1.15</td><td class="best">FIR</td></tr>
+<tr><td>Segment 500</td><td>−1.38 dB</td><td>+4.96</td><td>+5.07</td><td class="best">IIR</td></tr>
+<tr><td>Segment 1440</td><td>−9.90 dB</td><td>+2.01</td><td>+0.68</td><td class="best">FIR</td></tr>
+<tr><td>Segment 2879</td><td>+8.80 dB</td><td>+0.76</td><td>+0.51</td><td class="best">FIR</td></tr>
+<tr><td>Segment 2880</td><td>+2.78 dB</td><td>+1.83</td><td>+0.02</td><td class="best">FIR</td></tr></table>
+<p style="color:#8fa8bf">Scope: the test split only (XTest/TTest), exactly as in the original <code>s1_load.m</code>. The file also contains train (38,400) and valid (4,800) splits — those exist for machine-learning denoisers that learn from data. FIR/IIR filters here are <i>designed</i> from specifications, not trained, so evaluation on the test set is the whole methodology.</p></div>
 <div class="panel"><h2>🏁 Verdict for segment 100</h2>
 <p style="line-height:1.7"><b style="color:#1de9b6">FIR wins this segment.</b> It is the only filter that improves the signal (+1.91 dB, RMSE 0.3333 → 0.2675). The IIR, despite meeting its buttord specs, ends slightly below the noisy input — a fair, data-driven result: with noise sitting inside the passband, filter choice matters more than filter sharpness, and the FIR's linear-phase, symmetric response preserves the QRS shape better here.</p></div>
 </div><div class="foot">SEDS · DSP (EEN-325) CEP Fall 2026 · Instructor: Prof. Dr. Amina Jameel · Deadline 7 Dec 2026<br>
@@ -74,4 +97,16 @@ plot(document.getElementById('resp'),[['x',D.resp.fir,COL.fir,D.resp.f],['x',D.r
 plot(document.getElementById('spec'),[['x',D.spec.noisy,COL.noisy,D.spec.f],['x',D.spec.fir,COL.fir,D.spec.f],['x',D.spec.iir,COL.iir,D.spec.f]],-60,50,150);}
 document.querySelectorAll('button[data-s]').forEach(b=>b.onclick=()=>{show[b.dataset.s]=!show[b.dataset.s];b.classList.toggle('on');draw();});
 document.getElementById('play').onclick=()=>{if(playing)return;playing=true;sweep=0;const iv=setInterval(()=>{sweep+=0.01;draw();if(sweep>=1){sweep=1;playing=false;clearInterval(iv);}},20);};
-draw();</script></body></html>
+draw();</script>
+<script>const EF=[3.3053,2.8178,3.4634,1.5674,1.3292,5.0893,2.1808,1.7028,2.8332,1.4049,7.4485,-0.4290,2.5652,0.1441,7.2181,3.0864,2.7527,4.5955,6.1531,8.4361,4.8682,3.0350,4.5950,4.4234,2.7932,2.5827,3.3550,4.9908,3.1208,3.1812,3.3762,1.4314,2.0461,2.6402,3.0283,5.4673,5.2637,1.8175,8.1417,3.1411,4.0713,3.3257,3.2159,2.2847,6.7603,4.6575,5.6493,1.2742,1.5802,4.1334];
+const EI=[1.1467,0.7929,2.9443,0.8982,0.7681,4.3310,1.4421,0.6449,2.2641,0.6904,7.7063,-0.9881,1.3264,-2.2869,5.1493,1.2236,2.0418,2.0647,4.7334,5.5604,3.5800,2.8883,4.0188,4.0760,2.0141,0.1414,1.4997,3.1559,2.3903,2.5808,3.6603,0.1766,1.2672,2.1211,1.6318,5.9747,2.4097,0.6633,10.4971,3.0577,2.8424,3.4692,1.1561,0.3004,4.4791,3.8072,5.4346,-0.6499,1.7374,3.7156];
+(function(){const cv=document.getElementById('eval');if(!cv)return;const c=cv.getContext('2d'),W=cv.width,H=cv.height,lo=-2.5,hi=11;
+const Y=v=>H-(v-lo)/(hi-lo)*H;c.clearRect(0,0,W,H);c.strokeStyle='#12314a';c.fillStyle='#8fa8bf';c.font='22px sans-serif';
+for(let g=-2;g<=10;g+=2){c.beginPath();c.moveTo(0,Y(g));c.lineTo(W,Y(g));c.stroke();c.fillText((g>0?'+':'')+g,6,Y(g)-6);}
+c.strokeStyle='#5f7a90';c.beginPath();c.moveTo(0,Y(0));c.lineTo(W,Y(0));c.stroke();
+const bw=W/50;for(let i=0;i<50;i++){c.fillStyle='#1de9b6';const f=EF[i];c.fillRect(i*bw+2,Y(Math.max(f,0)),bw/2-3,Math.abs(Y(f)-Y(0)));
+c.fillStyle='#e040fb';const j=EI[i];c.fillRect(i*bw+bw/2+1,Y(Math.max(j,0)),bw/2-3,Math.abs(Y(j)-Y(0)));}
+c.setLineDash([8,6]);c.strokeStyle='#1de9b6';c.beginPath();c.moveTo(0,Y(3.56));c.lineTo(W,Y(3.56));c.stroke();
+c.strokeStyle='#e040fb';c.beginPath();c.moveTo(0,Y(2.53));c.lineTo(W,Y(2.53));c.stroke();c.setLineDash([]);
+c.fillStyle='#1de9b6';c.fillText('FIR gain (teal) · mean +3.56',60,34);c.fillStyle='#e040fb';c.fillText('IIR gain (pink) · mean +2.53',560,34);
+c.fillStyle='#8fa8bf';c.fillText('test segments k = 1 … 50',1700,34);})();</script></body></html>
