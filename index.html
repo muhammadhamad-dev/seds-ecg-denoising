@@ -1,0 +1,77 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEDS v6 — ECG Denoising | Python Conversion of the MATLAB CEP</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#05090f;color:#e6f1ff;font-family:'Segoe UI',system-ui,sans-serif}
+.hero{padding:52px 24px 26px;text-align:center;background:radial-gradient(900px 400px at 50% -10%,#0e2a3f,#05090f)}
+.badge{display:inline-block;padding:6px 14px;border:1px solid #1de9b6;border-radius:99px;color:#1de9b6;font-size:12px;letter-spacing:2px}
+h1{font-size:clamp(28px,5vw,50px);margin:16px 0 6px;background:linear-gradient(90deg,#1de9b6,#40c4ff,#e040fb);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#8fa8bf;max-width:800px;margin:0 auto;line-height:1.6}.wrap{max-width:1150px;margin:0 auto;padding:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:22px 0}
+.card{background:#0a1522;border:1px solid #16324a;border-radius:16px;padding:18px}.card h3{margin:0 0 6px;font-size:13px;letter-spacing:1.5px;color:#8fa8bf}
+.big{font-size:30px;font-weight:800}.win{border-color:#1de9b6;box-shadow:0 0 24px #1de9b633}.tag{color:#1de9b6;font-size:12px;font-weight:700}
+.panel{background:#0a1522;border:1px solid #16324a;border-radius:18px;padding:20px;margin:18px 0}
+canvas{width:100%;height:300px;display:block;background:#03070c;border-radius:12px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}button{background:#10283d;color:#e6f1ff;border:1px solid #24506e;border-radius:99px;padding:8px 16px;cursor:pointer;font-weight:600}
+button.on{background:#1de9b6;color:#03251c;border-color:#1de9b6}
+table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #16324a;text-align:left}th{color:#8fa8bf;letter-spacing:1px;font-size:12px}
+.best{color:#1de9b6;font-weight:800}.bad{color:#ff8a80}code{background:#10283d;padding:2px 7px;border-radius:6px;color:#7ee2ff}
+pre{background:#03070c;padding:16px;border-radius:12px;overflow:auto;color:#a7f3d0}.foot{text-align:center;color:#5f7a90;padding:26px;font-size:13px;line-height:1.7}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}.chk{line-height:2;color:#c8dcf0}</style></head><body>
+<div class="hero"><span class="badge">BAHRIA UNIVERSITY · DSP EEN-325 · CEP FALL 2026 · BEE-6A</span>
+<h1>SEDS — ECG Denoising, Python Edition</h1>
+<p class="sub">A faithful Python conversion of the original MATLAB CEP (<b>Main.m → s1…s5</b>), run on the real PhysioNet MIT-BIH denoising dataset — <b>Fs 300 Hz, segment k = 100, 1024 samples</b> — with <b style="color:#1de9b6">full input validation added</b>. Same designs: FIR Hamming order 300 vs IIR Butterworth order 22 (buttord), both bandpass 0.5–40 Hz, both zero-phase.</p></div>
+<div class="wrap">
+<div class="cards">
+<div class="card"><h3>NOISY INPUT · SEGMENT 100</h3><div class="big">−3.32 dB</div><div>SNR · RMSE 0.3333</div></div>
+<div class="card win"><h3>METHOD 1 — FIR · HAMMING 300</h3><div class="big" style="color:#1de9b6">−1.42 dB</div><div>+1.91 dB gain · RMSE 0.2675</div><div class="tag">★ BETTER OF THE TWO</div></div>
+<div class="card"><h3>METHOD 2 — IIR · BUTTERWORTH 22</h3><div class="big" style="color:#e040fb">−3.74 dB</div><div>−0.42 dB gain · RMSE 0.3497</div><div>Slightly worse than input on this segment</div></div>
+<div class="card"><h3>VALIDATION</h3><div class="big">19 / 19</div><div>input checks pass — bad data is rejected, never silently fixed</div></div>
+</div>
+<div class="panel"><h2>🫀 Segment 100 — time domain (real data, all 1024 samples)</h2>
+<div class="btns"><button id="play">▶ Play sweep</button><button data-s="clean" class="on">Clean</button><button data-s="noisy" class="on">Noisy</button><button data-s="fir" class="on">FIR output</button><button data-s="iir" class="on">IIR output</button></div>
+<canvas id="ecg" width="2200" height="600"></canvas>
+<p style="color:#8fa8bf">This is a hard segment: the noise (baseline wander + muscle artifact + electrode motion) carries heavy energy inside the 0.5–40 Hz band itself, so no bandpass can fully clean it. The FIR tracks the clean QRS complexes best; the IIR output drifts more.</p></div>
+<div class="grid2">
+<div class="panel"><h2>🔎 Where is the noise?</h2><canvas id="wn" width="1100" height="600"></canvas>
+<p style="color:#8fa8bf">Clean spectrum (keep) vs the noise alone — noisy minus clean (remove). They overlap across the whole band: that overlap is exactly why the gains on this segment are modest.</p></div>
+<div class="panel"><h2>🎛️ Filter magnitude responses</h2><canvas id="resp" width="1100" height="600"></canvas>
+<p style="color:#8fa8bf">FIR (teal): brick-wall at 40 Hz, ~−80 dB stopband. IIR (pink): smooth Butterworth rolloff from the buttord specs (Rp 1 dB, Rs 40 dB, Ws 0.1/60 Hz).</p></div></div>
+<div class="panel"><h2>📈 Outputs — frequency domain</h2><canvas id="spec" width="2200" height="600"></canvas></div>
+<div class="panel"><h2>📊 Comparison — Python vs the original MATLAB table</h2>
+<table><tr><th>Signal</th><th>SNR — MATLAB</th><th>SNR — Python</th><th>RMSE — MATLAB</th><th>RMSE — Python</th></tr>
+<tr><td>Noisy input</td><td>−3.3246 dB</td><td class="best">−3.3246 dB</td><td>0.33329</td><td class="best">0.33329</td></tr>
+<tr><td>FIR (Hamming, order 300)</td><td>−1.4157 dB (+1.9089)</td><td class="best">−1.4157 dB (+1.9089)</td><td>0.26754</td><td class="best">0.26754</td></tr>
+<tr><td>IIR (Butterworth, order 22)</td><td>−3.7548 dB (−0.4303)</td><td>−3.7427 dB (−0.4181)</td><td>0.35022</td><td>0.34973</td></tr></table>
+<p style="color:#8fa8bf">Noisy and FIR match MATLAB to all four decimals. The IIR agrees within 0.012 dB — the residual is MATLAB↔SciPy buttord rounding plus filtfilt edge handling (SciPy's default long SOS extension alone shifts this result ~0.9 dB on a 1024-sample segment; the conversion uses the MATLAB-equivalent setting and documents it).</p></div>
+<div class="panel"><h2>🛡️ Input validation — what the Python version adds</h2>
+<div class="chk">✓ Dataset file exists, is a non-empty .mat, and contains XTest + TTest<br>
+✓ Segment index is an integer in range (1…2880) — MATLAB-style 1-based, converted safely<br>
+✓ Signals are 1-D, numeric, finite (NaN/Inf rejected), non-constant, exactly 1024 samples<br>
+✓ Sampling rate positive · band edges satisfy 0 &lt; low &lt; high &lt; Nyquist (150 Hz)<br>
+✓ IIR stopband strictly contains the passband · 0 &lt; Rp &lt; Rs · FIR order a positive integer<br>
+✓ <b>No synthetic fallback:</b> invalid input stops the run with a clear error — results can never come from invented data. 19 automated checks in <code>test_validation.py</code> all pass.</div></div>
+<div class="panel"><h2>🐍 The conversion (MATLAB → SciPy)</h2>
+<pre>s1  loadmat(ECG.mat) → XTest[99], TTest[99]      # k=100, 1-based → 0-based
+s3  firwin(301, [0.5, 40], 'hamming', fs=300)    # = fir1(300, Wn, 'bandpass')
+    filtfilt(b, 1, noisy)                        # zero-phase, as in MATLAB
+s4  buttord([0.5,40], [0.1,60], 1, 40) → n = 11  # bandpass order 22
+    butter(n, Wn, 'bandpass', output='sos')      # = butter + zp2sos
+    sosfiltfilt(sos, noisy, padlen=0)            # MATLAB-equivalent edges
+s5  SNR = 10·log10( Σclean² / Σ(clean−y)² ),  RMSE = √( mean((clean−y)²) )</pre>
+<p style="color:#8fa8bf">SOS form is not optional: the equivalent 22nd-order direct-form (b, a) filter is numerically unstable — exactly why the MATLAB original used zp2sos.</p></div>
+<div class="panel"><h2>🏁 Verdict for segment 100</h2>
+<p style="line-height:1.7"><b style="color:#1de9b6">FIR wins this segment.</b> It is the only filter that improves the signal (+1.91 dB, RMSE 0.3333 → 0.2675). The IIR, despite meeting its buttord specs, ends slightly below the noisy input — a fair, data-driven result: with noise sitting inside the passband, filter choice matters more than filter sharpness, and the FIR's linear-phase, symmetric response preserves the QRS shape better here.</p></div>
+</div><div class="foot">SEDS · DSP (EEN-325) CEP Fall 2026 · Instructor: Prof. Dr. Amina Jameel · Deadline 7 Dec 2026<br>
+Data: MIT-BIH Arrhythmia + Noise Stress Test Databases (PhysioNet, ODC-By v1.0), via the MathWorks PhysioNetMITBIH package · Python: NumPy / SciPy / Matplotlib</div>
+<script src="data_time.js"></script><script src="data_freq.js"></script><script>const D=Object.assign({},window.DT,window.DF);const COL={clean:'#40c4ff',noisy:'#ff5252',fir:'#1de9b6',iir:'#e040fb',noise:'#ffb74d'};
+let show={clean:1,noisy:1,fir:1,iir:1},sweep=1,playing=false;
+function plot(cv,series,ymin,ymax,xmax){const c=cv.getContext('2d'),W=cv.width,H=cv.height;c.clearRect(0,0,W,H);
+c.strokeStyle='#12314a';for(let i=0;i<=10;i++){c.beginPath();c.moveTo(W*i/10,0);c.lineTo(W*i/10,H);c.stroke();c.beginPath();c.moveTo(0,H*i/10);c.lineTo(W,H*i/10);c.stroke();}
+series.forEach(([key,data,col,xs])=>{if(key in show&&!show[key])return;c.strokeStyle=col;c.lineWidth=2.2;c.beginPath();
+const n=Math.floor(data.length*sweep);for(let i=0;i<n;i++){const x=W*(xs?xs[i]/xmax:i/(data.length-1)),y=H-(data[i]-ymin)/(ymax-ymin)*H;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();});}
+function draw(){plot(document.getElementById('ecg'),[['clean',D.clean,COL.clean],['noisy',D.noisy,COL.noisy],['fir',D.fir,COL.fir],['iir',D.iir,COL.iir]],-0.8,2.0);
+plot(document.getElementById('wn'),[['x',D.spec.clean,COL.clean,D.spec.f],['x',D.spec.noise,COL.noise,D.spec.f]],-60,50,150);
+plot(document.getElementById('resp'),[['x',D.resp.fir,COL.fir,D.resp.f],['x',D.resp.iir,COL.iir,D.resp.f]],-100,5,150);
+plot(document.getElementById('spec'),[['x',D.spec.noisy,COL.noisy,D.spec.f],['x',D.spec.fir,COL.fir,D.spec.f],['x',D.spec.iir,COL.iir,D.spec.f]],-60,50,150);}
+document.querySelectorAll('button[data-s]').forEach(b=>b.onclick=()=>{show[b.dataset.s]=!show[b.dataset.s];b.classList.toggle('on');draw();});
+document.getElementById('play').onclick=()=>{if(playing)return;playing=true;sweep=0;const iv=setInterval(()=>{sweep+=0.01;draw();if(sweep>=1){sweep=1;playing=false;clearInterval(iv);}},20);};
+draw();</script></body></html>
