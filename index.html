@@ -39,6 +39,7 @@ select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:1
 <div class="ctl"><label for="segInput">SEGMENT NUMBER (1–2880)</label><input type="text" id="segInput" value="100" inputmode="numeric" autocomplete="off">
 <button id="segGo" class="on">▶ Load my segment</button><button id="segRand">🎲 Random segment</button>
 <input type="range" id="segRange" min="1" max="2880" value="100"></div>
+<div class="btns"><span style="color:#8fa8bf;padding:8px 4px">Interesting:</span><button class="segQuick" data-k="500">IIR wins here · 500</button><button class="segQuick" data-k="122">Hardest · 122 (−14.8 dB in)</button><button class="segQuick" data-k="2656">Cleanest · 2656 (+18.1 dB in)</button></div>
 <div class="btns"><span style="color:#8fa8bf;padding:8px 4px">Quick picks:</span><button class="segQuick" data-k="1">1</button><button class="segQuick" data-k="100">100</button><button class="segQuick" data-k="500">500</button><button class="segQuick" data-k="1440">1440</button><button class="segQuick" data-k="2879">2879</button><button class="segQuick" data-k="2880">2880</button></div>
 <div class="btns"><button data-t="clean" class="on">Clean</button><button data-t="noisy" class="on">Noisy</button><button data-t="fir" class="on">FIR output</button><button data-t="iir" class="on">IIR output</button></div>
 <div class="msg" id="segMsg"></div>
@@ -48,6 +49,7 @@ select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:1
 <tr><td>FIR (Hamming, order 300)</td><td id="mFirSnr">—</td><td id="mFirGain">—</td><td id="mFirRmse">—</td></tr>
 <tr><td>IIR (Butterworth, order 22)</td><td id="mIirSnr">—</td><td id="mIirGain">—</td><td id="mIirRmse">—</td></tr></table>
 <div class="winnerbanner" id="segWinner">Winner for this segment: —</div>
+<div class="btns" style="margin-top:10px"><button id="cardBtn">⬇ Download result card (PNG) for this segment</button></div>
 <p style="color:#8fa8bf">Waveforms and metrics were computed with the same Python pipeline as the submission (FIR <code>firwin</code>+<code>filtfilt</code>, IIR SOS <code>sosfiltfilt</code>, padlen=0) for <b>all 2,880 test segments</b> — whichever segment is picked, its real result is what you see. In the Python code the same choice is <code>pick_segment.py</code>.</p></div>
 <div class="panel"><h2 id="anaTitle">📊 Analysis for the chosen segment</h2>
 <p style="color:#8fa8bf">Every chart below is computed live from <b style="color:#e6f1ff">the segment you picked above</b> — pick another segment and the time domain, noise, and frequency views all follow it.</p>
@@ -65,6 +67,7 @@ select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:1
 <span style="color:#8fa8bf">Quick:</span><button class="evalQuick" data-s="1">1–50</button><button class="evalQuick" data-s="100">100–149</button><button class="evalQuick" data-s="1000">1000–1049</button><button class="evalQuick" data-s="2831">2831–2880</button></div>
 <div class="msg" id="evalMsg"></div>
 <canvas id="evalDyn" width="2200" height="620"></canvas>
+<div class="btns" style="margin:10px 0"><button id="evalCsvBtn" style="display:none">⬇ Download this evaluation as CSV</button></div>
 <div class="cards" id="evalResults"></div>
 <div class="winnerbanner" id="evalWinner">Overall winner: —</div><p style="color:#8fa8bf">The p-value above is the browser's normal approximation of the Wilcoxon signed-rank test. For the default batch (segments 1–50), the exact Python/SciPy value is p = 8.0×10⁻¹⁰ — same conclusion.</p></div>
 <div class="panel"><h2>🛡️ Input validation — what the Python version adds</h2>
@@ -91,7 +94,8 @@ python pick_segment.py 1440       # or pass it directly</pre>
 <p style="color:#8fa8bf">Scope: the test split only (XTest/TTest), exactly as in the original <code>s1_load.m</code>. The file also contains train (38,400) and valid (4,800) splits — those exist for machine-learning denoisers that learn from data. FIR/IIR filters here are <i>designed</i> from specifications, not trained, so evaluation on the test set is the whole methodology.</p></div>
 </div><div class="foot">SEDS · DSP (EEN-325) CEP Fall 2026 · Instructor: Prof. Dr. Amina Jameel · Deadline 7 Dec 2026<br>Submitted by: <b>Muhammad Hamad</b> &amp; <b>Zohaib Alam</b> · Class: <b>BCE-05</b> · Bahria University Islamabad<br>
 Data: MIT-BIH Arrhythmia + Noise Stress Test Databases (PhysioNet, ODC-By v1.0), via the MathWorks PhysioNetMITBIH package · Python: NumPy / SciPy / Matplotlib</div>
-<script src="data_freq.js"></script>
+<script src="data_freq.js">
+</script>
 
 <script src="metrics.js"></script>
 <script>
@@ -192,7 +196,9 @@ function drawEvalDyn(start,fg,ig){const cv=document.getElementById('evalDyn');co
  c.strokeStyle='#e040fb';c.beginPath();c.moveTo(0,Y(mean(ig)));c.lineTo(W,Y(mean(ig)));c.stroke();c.setLineDash([]);
  c.fillStyle='#1de9b6';c.fillText('FIR gain · mean '+f2(mean(fg)),60,34);c.fillStyle='#e040fb';c.fillText('IIR gain · mean '+f2(mean(ig)),620,34);
  c.fillStyle='#8fa8bf';c.fillText('segments '+start+' … '+(start+49),1680,34);}
-function runEval(start){const i0=start-1;const fg=M.fir_gain.slice(i0,i0+50),ig=M.iir_gain.slice(i0,i0+50);
+window.lastEval=null;
+function showCsvBtn(){const b=document.getElementById('evalCsvBtn');if(b)b.style.display='';}
+function runEval(start){window.lastEval=start;const i0=start-1;const fg=M.fir_gain.slice(i0,i0+50),ig=M.iir_gain.slice(i0,i0+50);
  const fr=M.fir_rmse.slice(i0,i0+50),ir=M.iir_rmse.slice(i0,i0+50);
  let fw=0,iw=0;for(let i=0;i<50;i++){if(fg[i]>ig[i])fw++;else if(ig[i]>fg[i])iw++;}
  const p=wilcoxonP(fg.map((v,i)=>v-ig[i]));const winner=fw!==iw?(fw>iw?'FIR':'IIR'):(mean(fg)>=mean(ig)?'FIR':'IIR');
@@ -202,6 +208,7 @@ function runEval(start){const i0=start-1;const fg=M.fir_gain.slice(i0,i0+50),ig=
  '<div class="card"><h3>MEAN SNR GAIN</h3><div class="big">'+f2(mean(fg))+' vs '+f2(mean(ig))+'</div><div>FIR vs IIR (dB) · median '+f2(median(fg))+' vs '+f2(median(ig))+'</div></div>'+
  '<div class="card"><h3>MEAN RMSE</h3><div class="big">'+mean(fr).toFixed(3)+' vs '+mean(ir).toFixed(3)+'</div><div>FIR vs IIR — lower is better</div></div>'+
  '<div class="card"><h3>WILCOXON P (APPROX)</h3><div class="big">'+(p<0.001?p.toExponential(1):p.toFixed(3))+'</div><div>signed-rank test on the 50 paired gains</div></div>';
+ showCsvBtn();
  document.getElementById('evalWinner').innerHTML='Overall winner for segments <b>'+start+'–'+(start+49)+'</b>: <b style="color:'+(winner==='FIR'?'#1de9b6':'#e040fb')+'">'+winner+'</b> — '+fw+' vs '+iw+' segment wins, mean gain '+f2(mean(fg))+' vs '+f2(mean(ig))+' dB, mean RMSE '+mean(fr).toFixed(3)+' vs '+mean(ir).toFixed(3)+'.';
  const msg=document.getElementById('evalMsg');msg.className='msg ok';msg.textContent='✓ Evaluated segments '+start+'–'+(start+49)+' (50 segments) from the real pipeline results.';}
 function evalFromInput(){const r=parseSeg(document.getElementById('evalStart').value,N-49,'starting segment (max '+(N-49)+' so a full 50 fit)');
@@ -210,4 +217,39 @@ document.getElementById('evalGo').onclick=evalFromInput;
 document.getElementById('evalStart').addEventListener('keydown',e=>{if(e.key==='Enter')evalFromInput();});
 document.querySelectorAll('.evalQuick').forEach(b=>b.onclick=()=>{document.getElementById('evalStart').value=b.dataset.s;runEval(parseInt(b.dataset.s,10));});
 drawResp();runEval(1);loadSegment(100);
+/* ---------- Feature: evaluation CSV download ---------- */
+document.getElementById('evalCsvBtn').addEventListener('click',()=>{
+ if(!window.lastEval)return; const s=window.lastEval,i0=s-1;
+ let csv='segment,input_snr_db,fir_snr_db,fir_gain_db,fir_rmse,iir_snr_db,iir_gain_db,iir_rmse,winner\n';
+ for(let j=0;j<50;j++){const i=i0+j;csv+=[s+j,M.input_snr[i],M.fir_snr[i],M.fir_gain[i],M.fir_rmse[i],M.iir_snr[i],M.iir_gain[i],M.iir_rmse[i],M.winner[i]].join(',')+'\n';}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+ a.download='evaluation_segments_'+s+'_'+(s+49)+'.csv';a.click();URL.revokeObjectURL(a.href);});
+
+/* ---------- Feature: downloadable result card (PNG) ---------- */
+document.getElementById('cardBtn').addEventListener('click',()=>{
+ if(!segSig)return; const k=curSeg,i=k-1,M=window.SEG_METRICS;
+ const cv=document.createElement('canvas');cv.width=1480;cv.height=1080;const c=cv.getContext('2d');
+ c.fillStyle='#0b1622';c.fillRect(0,0,1480,1080);
+ c.fillStyle='#e8f6ff';c.font='bold 44px sans-serif';c.fillText('SEDS — ECG Denoising Result Card',48,70);
+ c.font='26px sans-serif';c.fillStyle='#8fa8bf';
+ c.fillText('Submitted by: Muhammad Hamad & Zohaib Alam · Class BCE-05 · DSP (EEN-325) CEP Fall 2026',48,112);
+ c.fillText('Instructor: Prof. Dr. Amina Jameel · PhysioNet MIT-BIH test split · Fs 300 Hz · 1024 samples',48,148);
+ c.fillStyle='#ffd54f';c.font='bold 38px sans-serif';
+ c.fillText('Segment '+k+' of 2880 — Winner: '+M.winner[i],48,206);
+ const px=48,py=240,pw=1384,ph=470;let mn=1e9,mx=-1e9;
+ ['clean','noisy','fir','iir'].forEach(nm=>{for(let j=0;j<1024;j+=2){const v=segSig[nm][j];if(v<mn)mn=v;if(v>mx)mx=v;}});
+ c.strokeStyle='#33506e';c.strokeRect(px,py,pw,ph);
+ const cols={clean:'#40c4ff',noisy:'#ff5252',fir:'#1de9b6',iir:'#e040fb'};
+ Object.keys(cols).forEach(nm=>{c.strokeStyle=cols[nm];c.lineWidth=1.6;c.beginPath();
+  for(let j=0;j<1024;j++){const x=px+j/1023*pw,y=py+(mx-segSig[nm][j])/(mx-mn)*ph;j?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();});
+ c.font='24px sans-serif';let lx=px;[['clean','Clean'],['noisy','Noisy'],['fir','FIR output'],['iir','IIR output']].forEach(([nm,lb])=>{c.fillStyle=cols[nm];c.fillText(lb,lx,py-12);lx+=lb.length*16+36;});
+ c.fillStyle='#e8f6ff';c.font='26px monospace';let ty=py+ph+58;
+ const rows=[['Signal','SNR (dB)','Gain (dB)','RMSE'],
+  ['Noisy input',M.input_snr[i].toFixed(2),'—','—'],
+  ['FIR  (Hamming 300)',M.fir_snr[i].toFixed(2),'+'+M.fir_gain[i].toFixed(2),M.fir_rmse[i].toFixed(4)],
+  ['IIR  (Butterworth 22)',M.iir_snr[i].toFixed(2),'+'+M.iir_gain[i].toFixed(2),M.iir_rmse[i].toFixed(4)]];
+ rows.forEach((r,ri)=>{c.fillStyle=ri===0?'#8fa8bf':'#e8f6ff';c.fillText(r[0].padEnd(24)+r[1].padEnd(12)+r[2].padEnd(12)+r[3],px,ty);ty+=42;});
+ c.fillStyle='#8fa8bf';c.font='22px sans-serif';
+ c.fillText('Computed with the submitted Python pipeline (FIR firwin+filtfilt · IIR SOS sosfiltfilt, padlen=0).',48,1040);
+ const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='segment_'+k+'_result_card.png';a.click();});
 </script></body></html>
