@@ -222,12 +222,12 @@ document.getElementById('evalCsvBtn').addEventListener('click',()=>{
  if(!window.lastEval)return; const s=window.lastEval,i0=s-1;
  let csv='segment,input_snr_db,fir_snr_db,fir_gain_db,fir_rmse,iir_snr_db,iir_gain_db,iir_rmse,winner\n';
  for(let j=0;j<50;j++){const i=i0+j;csv+=[s+j,M.input_snr[i],M.fir_snr[i],M.fir_gain[i],M.fir_rmse[i],M.iir_snr[i],M.iir_gain[i],M.iir_rmse[i],M.winner[i]].join(',')+'\n';}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
- a.download='evaluation_segments_'+s+'_'+(s+49)+'.csv';a.click();URL.revokeObjectURL(a.href);});
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=url;
+ a.download='evaluation_segments_'+s+'_'+(s+49)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);});
 
 /* ---------- Feature: downloadable result card (PNG) ---------- */
 document.getElementById('cardBtn').addEventListener('click',()=>{
- if(!segSig)return; const k=curSeg,i=k-1,M=window.SEG_METRICS;
+ if(!segSignals)return; const k=segK,i=k-1,M=window.SEG_METRICS;
  const cv=document.createElement('canvas');cv.width=1480;cv.height=1080;const c=cv.getContext('2d');
  c.fillStyle='#0b1622';c.fillRect(0,0,1480,1080);
  c.fillStyle='#e8f6ff';c.font='bold 44px sans-serif';c.fillText('SEDS — ECG Denoising Result Card',48,70);
@@ -237,11 +237,11 @@ document.getElementById('cardBtn').addEventListener('click',()=>{
  c.fillStyle='#ffd54f';c.font='bold 38px sans-serif';
  c.fillText('Segment '+k+' of 2880 — Winner: '+M.winner[i],48,206);
  const px=48,py=240,pw=1384,ph=470;let mn=1e9,mx=-1e9;
- ['clean','noisy','fir','iir'].forEach(nm=>{for(let j=0;j<1024;j+=2){const v=segSig[nm][j];if(v<mn)mn=v;if(v>mx)mx=v;}});
+ ['clean','noisy','fir','iir'].forEach(nm=>{for(let j=0;j<1024;j+=2){const v=segSignals[nm][j];if(v<mn)mn=v;if(v>mx)mx=v;}});
  c.strokeStyle='#33506e';c.strokeRect(px,py,pw,ph);
  const cols={clean:'#40c4ff',noisy:'#ff5252',fir:'#1de9b6',iir:'#e040fb'};
  Object.keys(cols).forEach(nm=>{c.strokeStyle=cols[nm];c.lineWidth=1.6;c.beginPath();
-  for(let j=0;j<1024;j++){const x=px+j/1023*pw,y=py+(mx-segSig[nm][j])/(mx-mn)*ph;j?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();});
+  for(let j=0;j<1024;j++){const x=px+j/1023*pw,y=py+(mx-segSignals[nm][j])/(mx-mn)*ph;j?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();});
  c.font='24px sans-serif';let lx=px;[['clean','Clean'],['noisy','Noisy'],['fir','FIR output'],['iir','IIR output']].forEach(([nm,lb])=>{c.fillStyle=cols[nm];c.fillText(lb,lx,py-12);lx+=lb.length*16+36;});
  c.fillStyle='#e8f6ff';c.font='26px monospace';let ty=py+ph+58;
  const rows=[['Signal','SNR (dB)','Gain (dB)','RMSE'],
@@ -251,5 +251,6 @@ document.getElementById('cardBtn').addEventListener('click',()=>{
  rows.forEach((r,ri)=>{c.fillStyle=ri===0?'#8fa8bf':'#e8f6ff';c.fillText(r[0].padEnd(24)+r[1].padEnd(12)+r[2].padEnd(12)+r[3],px,ty);ty+=42;});
  c.fillStyle='#8fa8bf';c.font='22px sans-serif';
  c.fillText('Computed with the submitted Python pipeline (FIR firwin+filtfilt · IIR SOS sosfiltfilt, padlen=0).',48,1040);
- const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='segment_'+k+'_result_card.png';a.click();});
+ const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='segment_'+k+'_result_card.png';document.body.appendChild(a);a.click();a.remove();
+ const m=document.getElementById('segMsg');if(m){m.className='msg ok';m.textContent='\u2713 Result card for segment '+k+' downloaded (PNG).';}});
 </script></body></html>
