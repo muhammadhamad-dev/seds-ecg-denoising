@@ -87,7 +87,7 @@ s4  buttord([0.5,40], [0.1,60], 1, 40) → n = 11  # bandpass order 22
 s5  SNR = 10·log10( Σclean² / Σ(clean−y)² ),  RMSE = √( mean((clean−y)²) )</pre>
 <p style="color:#8fa8bf">SOS form is not optional: the equivalent 22nd-order direct-form (b, a) filter is numerically unstable — exactly why the MATLAB original used zp2sos.</p></div>
 <div class="panel"><h2>🏁 Conclusion</h2>
-<p style="line-height:1.7">Across the 50-segment evaluation, the <b style="color:#1de9b6">FIR filter (Hamming, order 300)</b> is the better denoiser: it wins <b>44 of 50</b> segments with a mean SNR gain of <b>+3.56 dB</b> against the IIR's +2.53 dB, and a lower mean RMSE (0.320 vs 0.359) — a difference the Wilcoxon signed-rank test confirms as statistically decisive (exact p = 8.0×10⁻¹⁰). Extended to the full test set, the FIR wins <b>2,375 of all 2,880 segments</b>. The IIR (Butterworth, order 22) remains competitive where noise sits mostly outside the passband, but the FIR's linear phase and steep stopband make it the recommended design for ECG denoising in this system.</p>
+<p id="conclusionText" style="line-height:1.7">Across the 50-segment evaluation, the <b style="color:#1de9b6">FIR filter (Hamming, order 300)</b> is the better denoiser: it wins <b>44 of 50</b> segments with a mean SNR gain of <b>+3.56 dB</b> against the IIR's +2.53 dB, and a lower mean RMSE (0.320 vs 0.359) — a difference the Wilcoxon signed-rank test confirms as statistically decisive (exact p = 8.0×10⁻¹⁰). Extended to the full test set, the FIR wins <b>2,375 of all 2,880 segments</b>. The IIR (Butterworth, order 22) remains competitive where noise sits mostly outside the passband, but the FIR's linear phase and steep stopband make it the recommended design for ECG denoising in this system.</p>
 </div>
 </div>
 </div><div class="foot">SEDS · DSP (EEN-325) CEP Fall 2026 · Instructor: Prof. Dr. Amina Jameel · Deadline 7 Dec 2026<br>Submitted by: <b>Muhammad Hamad</b> &amp; <b>Zohaib Alam</b> · Class: <b>BCE-05</b> · Bahria University Islamabad<br>
@@ -208,6 +208,13 @@ function runEval(start){window.lastEval=start;const i0=start-1;const fg=M.fir_ga
  '<div class="card"><h3>WILCOXON P (APPROX)</h3><div class="big">'+(p<0.001?p.toExponential(1):p.toFixed(3))+'</div><div>signed-rank test on the 50 paired gains</div></div>';
  showCsvBtn();
  document.getElementById('evalWinner').innerHTML='Overall winner for segments <b>'+start+'–'+(start+49)+'</b>: <b style="color:'+(winner==='FIR'?'#1de9b6':'#e040fb')+'">'+winner+'</b> — '+fw+' vs '+iw+' segment wins, mean gain '+f2(mean(fg))+' vs '+f2(mean(ig))+' dB, mean RMSE '+mean(fr).toFixed(3)+' vs '+mean(ir).toFixed(3)+'.';
+ const cw=winner==='FIR'?fw:iw, cl=winner==='FIR'?iw:fw;
+ const wg=winner==='FIR'?mean(fg):mean(ig), lg=winner==='FIR'?mean(ig):mean(fg);
+ const wr=winner==='FIR'?mean(fr):mean(ir), lr=winner==='FIR'?mean(ir):mean(fr);
+ const wfull=winner==='FIR'?'FIR filter (Hamming, order 300)':'IIR filter (Butterworth, order 22)';
+ const lname=winner==='FIR'?'IIR':'FIR';
+ document.getElementById('conclusionText').innerHTML='Based on the evaluation <b>you just ran — segments '+start+'\u2013'+(start+49)+'</b>: the <b>'+wfull+'</b> is the better denoiser on this batch. It wins <b>'+cw+' of 50</b> segments (the '+lname+' wins '+cl+'), with a mean SNR gain of <b>'+f2(wg)+' dB</b> vs '+f2(lg)+' dB and a mean RMSE of '+wr.toFixed(3)+' vs '+lr.toFixed(3)+' (Wilcoxon signed-rank p \u2248 '+(p<0.001?p.toExponential(1):p.toFixed(3))+'). For context, across the <b>full test set of 2,880 segments</b> the FIR wins 2,375 to 505 \u2014 so the FIR (Hamming, order 300) is the recommended design for ECG denoising in this system, with the IIR staying competitive where noise sits mostly outside the passband.';
+
  const msg=document.getElementById('evalMsg');msg.className='msg ok';msg.textContent='✓ Evaluated segments '+start+'–'+(start+49)+' (50 segments) from the real pipeline results.';}
 function evalFromInput(){const r=parseSeg(document.getElementById('evalStart').value,N-49,'starting segment (max '+(N-49)+' so a full 50 fit)');
  const msg=document.getElementById('evalMsg');if(r.err){msg.className='msg err';msg.textContent='✗ INPUT REJECTED: '+r.err;return;}runEval(r.k);}
