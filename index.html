@@ -25,6 +25,7 @@ pre{background:#03070c;padding:16px;border-radius:12px;overflow:auto;color:#a7f3
 select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:10px;padding:10px}</style></head><body>
 <div class="hero"><span class="badge">BAHRIA UNIVERSITY · DSP EEN-325 · CEP FALL 2026 · BEE-6A</span>
 <h1>SEDS — ECG Denoising, Python Edition</h1>
+<p class="sub" style="margin-top:2px">Submitted by: <b style="color:#e8f6ff">Muhammad Hamad</b> &amp; <b style="color:#e8f6ff">Zohaib Alam</b> · Class: <b style="color:#e8f6ff">BCE-05</b> · Instructor: Prof. Dr. Amina Jameel</p>
 <p class="sub">A faithful Python conversion of the original MATLAB CEP (<b>Main.m → s1…s5</b>), run on the real PhysioNet MIT-BIH denoising dataset — <b>Fs 300 Hz, 1024 samples per segment, all 2,880 test segments</b> — with <b style="color:#1de9b6">full input validation</b> and a <b style="color:#1de9b6">live segment input: you pick the segment</b>. Same designs: FIR Hamming order 300 vs IIR Butterworth order 22 (buttord), both bandpass 0.5–40 Hz, both zero-phase.</p></div>
 <div class="wrap">
 <div class="cards">
@@ -88,7 +89,7 @@ s5  SNR = 10·log10( Σclean² / Σ(clean−y)² ),  RMSE = √( mean((clean−y
 python pick_segment.py 1440       # or pass it directly</pre>
 <div class="chk">✓ The same validation runs live in the segment tool at the top of this page — type an invalid entry there and it is rejected before anything loads.<br>✓ <b>Filterability check:</b> a segment must be longer than 3× the FIR order for zero-phase filtering (1024 &gt; 900 ✓)</div>
 <p style="color:#8fa8bf">Scope: the test split only (XTest/TTest), exactly as in the original <code>s1_load.m</code>. The file also contains train (38,400) and valid (4,800) splits — those exist for machine-learning denoisers that learn from data. FIR/IIR filters here are <i>designed</i> from specifications, not trained, so evaluation on the test set is the whole methodology.</p></div>
-</div><div class="foot">SEDS · DSP (EEN-325) CEP Fall 2026 · Instructor: Prof. Dr. Amina Jameel · Deadline 7 Dec 2026<br>
+</div><div class="foot">SEDS · DSP (EEN-325) CEP Fall 2026 · Instructor: Prof. Dr. Amina Jameel · Deadline 7 Dec 2026<br>Submitted by: <b>Muhammad Hamad</b> &amp; <b>Zohaib Alam</b> · Class: <b>BCE-05</b> · Bahria University Islamabad<br>
 Data: MIT-BIH Arrhythmia + Noise Stress Test Databases (PhysioNet, ODC-By v1.0), via the MathWorks PhysioNetMITBIH package · Python: NumPy / SciPy / Matplotlib</div>
 <script src="data_freq.js"></script>
 
