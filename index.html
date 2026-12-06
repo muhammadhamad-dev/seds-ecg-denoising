@@ -68,6 +68,29 @@ select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:1
 <div class="card"><div class="k">MEAN RMSE</div><div class="big"><span id="evRmse">…</span></div><div>FIR vs IIR, lower is better</div></div>
 </div>
 <div class="winline" id="evBanner">Calculating…</div>
+<div style="margin-top:22px;border-top:1px solid #1d3a4a;padding-top:16px">
+<h3 style="margin:0 0 6px">▶ Run your own 50-segment evaluation</h3>
+<p style="line-height:1.7;margin:0 0 10px">Pick any starting segment (1–2831) and the page calculates the FIR vs IIR comparison over the next 50 segments — wins, mean and median SNR gain, mean RMSE, a per-segment chart and a CSV download. Running it also updates the Conclusion below to your run.</p>
+<div>
+<input id="evalStart" value="1" inputmode="numeric" autocomplete="off" style="width:110px">
+<button id="evalGo" class="on">▶ Run 50 segments</button>
+<button class="evalQuick" data-s="1">1–50</button>
+<button class="evalQuick" data-s="200">200–249</button>
+<button class="evalQuick" data-s="1000">1000–1049</button>
+<button id="evalRand">🎲 Random 50</button>
+</div>
+<div id="evalMsg" class="msg"></div>
+<div id="evalOut" style="display:none">
+<div class="cards">
+<div class="card"><div class="k">FIR WINS</div><div class="big" style="color:#1de9b6"><span id="rWins"></span></div><div>IIR wins <span id="rIirWins"></span> of 50</div></div>
+<div class="card"><div class="k">MEAN SNR GAIN (dB)</div><div class="big"><span id="rGain"></span></div><div>median <span id="rGainMed"></span></div></div>
+<div class="card"><div class="k">MEAN RMSE</div><div class="big"><span id="rRmse"></span></div><div>FIR vs IIR, lower is better</div></div>
+</div>
+<div class="winline" id="rBanner"></div>
+<canvas id="evalChart" width="900" height="260" style="width:100%;margin-top:14px"></canvas>
+<div style="margin-top:10px"><button id="evalCsv">⬇ Download these 50 rows (CSV)</button></div>
+</div>
+</div>
 </div>
 <div class="panel"><h2>🛡️ Input validation — what the Python version adds</h2>
 <div class="chk">✓ Dataset file exists, is a non-empty .mat, and contains XTest + TTest<br>
@@ -232,5 +255,102 @@ document.getElementById('cardBtn').addEventListener('click',()=>{
     'Across all ' + n.toLocaleString('en-US') + ' test segments of the PhysioNet MIT-BIH set — calculated from the pipeline’s per-segment results, not typed in — the linear-phase FIR filter (Hamming window, order 300) is the better design: it wins <b>' + fw.toLocaleString('en-US') + ' of the ' + n.toLocaleString('en-US') + ' segments</b> with a mean SNR gain of <b>' + fd(gF) + ' dB</b> against the Butterworth IIR’s ' + fd(gI) + ' dB, and a lower mean RMSE (' + f2(rF) + ' against ' + f2(rI) + '). ' +
     'On the worked segment (100), the FIR raised the SNR from ' + f2(M.input_snr[i100]) + ' dB to ' + f2(M.fir_snr[i100]) + ' dB (gain ' + fd(fg[i100]) + ' dB, RMSE ' + f2(fr[i100]) + '), while the IIR scored ' + f2(M.iir_snr[i100]) + ' dB (gain ' + fd(ig[i100]) + ' dB, RMSE ' + f2(ir[i100]) + '). ' +
     'The FIR is therefore the recommended design for this system. (The MATLAB report’s batch tables cover segments 1–200 and score the IIR lower — mean −1.25 dB — because of the edge-transient difference explained above; the FIR verdict is the same in both.)';
+})();
+
+/* ---------- Self-run 50-segment evaluation (calculated from the same per-segment results) ---------- */
+(function(){
+  var M = window.SEG_METRICS; if (!M) return;
+  var f2 = function(v){ return (Math.round(v*100)/100).toFixed(2); };
+  var fd = function(v){ return (v>=0?'+':'') + f2(v); };
+  var mean = function(a){ var t=0; for (var i=0;i<a.length;i++) t+=a[i]; return t/a.length; };
+  var med = function(a){ var b=a.slice().sort(function(x,y){return x-y;}); return b[Math.floor(b.length/2)]; };
+  var lastRun = null;
+  function drawChart(rows){
+    var cv = document.getElementById('evalChart'); if (!cv || !cv.getContext) return;
+    var ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    var maxG = 0.5;
+    rows.forEach(function(r){ maxG = Math.max(maxG, Math.abs(r.fg), Math.abs(r.ig)); });
+    var midY = H/2, plotW = W - 30, x0 = 25, bw = plotW/50;
+    ctx.strokeStyle = '#33566b'; ctx.beginPath(); ctx.moveTo(x0, midY); ctx.lineTo(x0 + plotW, midY); ctx.stroke();
+    ctx.fillStyle = '#8fa8bf'; ctx.font = '11px sans-serif';
+    ctx.fillText('+' + f2(maxG), 2, 14); ctx.fillText('-' + f2(maxG), 2, H - 4); ctx.fillText('0', 8, midY - 4);
+    rows.forEach(function(r, j){
+      var x = x0 + j*bw;
+      ctx.fillStyle = '#1de9b6';
+      var hF = Math.abs(r.fg)/maxG * (H/2 - 16);
+      ctx.fillRect(x + 1, r.fg >= 0 ? midY - hF : midY, bw/2 - 1, hF);
+      ctx.fillStyle = '#e040fb';
+      var hI = Math.abs(r.ig)/maxG * (H/2 - 16);
+      ctx.fillRect(x + bw/2, r.ig >= 0 ? midY - hI : midY, bw/2 - 1, hI);
+      if (j % 10 === 0){ ctx.fillStyle = '#8fa8bf'; ctx.fillText(String(r.seg), x, H - 4 + 12 > H ? H - 2 : midY + (H/2) - 2); }
+    });
+    ctx.fillStyle = '#1de9b6'; ctx.fillText('■ FIR gain', x0 + 4, 14);
+    ctx.fillStyle = '#e040fb'; ctx.fillText('■ IIR gain', x0 + 84, 14);
+  }
+  window.__runEval = function(start){
+    var msg = document.getElementById('evalMsg');
+    if (!Number.isInteger(start) || start < 1 || start > M.n - 49){
+      if (msg){ msg.className = 'msg err'; msg.textContent = '✗ Enter a whole-number starting segment between 1 and ' + (M.n - 49) + '.'; }
+      return null;
+    }
+    var rows = [], fw = 0, iw = 0;
+    for (var j = 0; j < 50; j++){
+      var i = start - 1 + j;
+      var r = { seg: start + j, inp: M.input_snr[i], fg: M.fir_gain[i], ig: M.iir_gain[i], fr: M.fir_rmse[i], ir: M.iir_rmse[i] };
+      if (r.fg > r.ig) fw++; else if (r.ig > r.fg) iw++;
+      rows.push(r);
+    }
+    var gF = mean(rows.map(function(r){return r.fg;})), gI = mean(rows.map(function(r){return r.ig;}));
+    var mF = med(rows.map(function(r){return r.fg;})), mI = med(rows.map(function(r){return r.ig;}));
+    var rF = mean(rows.map(function(r){return r.fr;})), rI = mean(rows.map(function(r){return r.ir;}));
+    var set = function(id, t){ var e = document.getElementById(id); if (e) e.textContent = t; };
+    set('rWins', fw + ' / 50'); set('rIirWins', String(iw));
+    set('rGain', fd(gF) + ' vs ' + fd(gI)); set('rGainMed', fd(mF) + ' vs ' + fd(mI));
+    set('rRmse', f2(rF) + ' vs ' + f2(rI));
+    var winner = fw > iw ? 'FIR' : (iw > fw ? 'IIR' : 'Neither — a tie');
+    set('rBanner', '★ WINNER over segments ' + start + '–' + (start + 49) + ': ' + winner + ' — FIR wins ' + fw + ' segments with mean gain ' + fd(gF) + ' dB vs IIR ' + fd(gI) + ' dB');
+    document.getElementById('evalOut').style.display = 'block';
+    if (msg){ msg.className = 'msg ok'; msg.textContent = '✓ Calculated segments ' + start + '–' + (start + 49) + ' from the pipeline’s per-segment results.'; }
+    drawChart(rows);
+    lastRun = { start: start, rows: rows };
+    var fwAll = 0; for (var t = 0; t < M.n; t++) if (M.fir_gain[t] > M.iir_gain[t]) fwAll++;
+    var cEl = document.getElementById('conclusionText');
+    if (cEl) cEl.innerHTML =
+      'On segments ' + start + '–' + (start + 49) + ' — calculated on this page from the pipeline’s per-segment results — the <b>' + (fw > iw ? 'FIR' : (iw > fw ? 'IIR' : 'neither filter')) + '</b> comes out ahead: FIR wins <b>' + fw + ' of the 50 segments</b> with a mean SNR gain of <b>' + fd(gF) + ' dB</b> against the IIR’s ' + fd(gI) + ' dB, and a mean RMSE of ' + f2(rF) + ' against ' + f2(rI) + '. ' +
+      'Over the full test set (all ' + M.n.toLocaleString('en-US') + ' segments, also calculated on this page) the FIR wins ' + fwAll.toLocaleString('en-US') + ' segments with a mean gain of ' + fd(mean(M.fir_gain)) + ' dB against the IIR’s ' + fd(mean(M.iir_gain)) + ' dB — so overall, the linear-phase FIR filter (Hamming window, order 300) is the recommended design for this system.';
+    return { fw: fw, iw: iw, gF: gF, gI: gI, mF: mF, mI: mI, rF: rF, rI: rI };
+  };
+  var goBtn = document.getElementById('evalGo');
+  if (goBtn) goBtn.addEventListener('click', function(){
+    var v = document.getElementById('evalStart').value.trim();
+    if (!/^\d+$/.test(v)){ window.__runEval(NaN); return; }
+    window.__runEval(parseInt(v, 10));
+  });
+  var qs = document.querySelectorAll('.evalQuick');
+  for (var q = 0; q < qs.length; q++) qs[q].addEventListener('click', function(){
+    var st = parseInt(this.getAttribute('data-s'), 10);
+    document.getElementById('evalStart').value = String(st);
+    window.__runEval(st);
+  });
+  var rnd = document.getElementById('evalRand');
+  if (rnd) rnd.addEventListener('click', function(){
+    var st = 1 + Math.floor(Math.random() * (M.n - 49));
+    document.getElementById('evalStart').value = String(st);
+    window.__runEval(st);
+  });
+  var csvBtn = document.getElementById('evalCsv');
+  if (csvBtn) csvBtn.addEventListener('click', function(){
+    if (!lastRun) return;
+    var lines = ['segment,input_snr_db,fir_gain_db,iir_gain_db,fir_rmse,iir_rmse,winner'];
+    lastRun.rows.forEach(function(r){
+      lines.push([r.seg, f2(r.inp), f2(r.fg), f2(r.ig), r.fr.toFixed(5), r.ir.toFixed(5), r.fg > r.ig ? 'FIR' : (r.ig > r.fg ? 'IIR' : 'tie')].join(','));
+    });
+    var blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'evaluation_segments_' + lastRun.start + '_to_' + (lastRun.start + 49) + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
 })();
 </script></body></html>
