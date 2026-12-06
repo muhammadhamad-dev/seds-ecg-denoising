@@ -31,7 +31,7 @@ select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:1
 <div class="cards">
 <div class="card"><h3>TEST SEGMENTS YOU CAN PICK</h3><div class="big">2,880</div><div>XTest / TTest — pick any one in the tool below</div></div>
 <div class="card"><h3>EVERY SEGMENT</h3><div class="big">1024 samples</div><div>Fs 300 Hz · bandpass 0.5–40 Hz · zero-phase</div></div>
-<div class="card win"><h3>ACROSS ALL 2,880 SEGMENTS</h3><div class="big" style="color:#1de9b6">FIR wins 2,375</div><div>mean gain +2.80 vs +1.79 dB · IIR wins 505</div><div class="tag">★ OVERALL WINNER: FIR</div></div>
+<div class="card win"><h3>MATLAB BATCH EVALUATION · 200 SEGMENTS</h3><div class="big" style="color:#1de9b6">FIR wins 197</div><div>mean gain +3.53 vs −1.25 dB · IIR wins 3</div><div class="tag">★ OVERALL WINNER: FIR</div></div>
 <div class="card"><h3>VALIDATION</h3><div class="big">19 / 19</div><div>input checks pass — bad input is rejected, never silently fixed</div></div>
 </div>
 <div class="panel" style="border-color:#1de9b6"><h2>🎛️ Pick YOUR segment — give the input from your side</h2>
@@ -39,7 +39,7 @@ select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:1
 <div class="ctl"><label for="segInput">SEGMENT NUMBER (1–2880)</label><input type="text" id="segInput" value="100" inputmode="numeric" autocomplete="off">
 <button id="segGo" class="on">▶ Load my segment</button><button id="segRand">🎲 Random segment</button>
 <input type="range" id="segRange" min="1" max="2880" value="100"></div>
-<div class="btns"><span style="color:#8fa8bf;padding:8px 4px">Interesting:</span><button class="segQuick" data-k="500">IIR wins here · 500</button><button class="segQuick" data-k="122">Hardest · 122 (−14.8 dB in)</button><button class="segQuick" data-k="2656">Cleanest · 2656 (+18.1 dB in)</button></div>
+<div class="btns"><span style="color:#8fa8bf;padding:8px 4px">Interesting:</span><button class="segQuick" data-k="500">Close call · 500</button><button class="segQuick" data-k="122">Hardest · 122 (−14.8 dB in)</button><button class="segQuick" data-k="2656">Cleanest · 2656 (+18.1 dB in)</button></div>
 <div class="btns"><span style="color:#8fa8bf;padding:8px 4px">Quick picks:</span><button class="segQuick" data-k="1">1</button><button class="segQuick" data-k="100">100</button><button class="segQuick" data-k="500">500</button><button class="segQuick" data-k="1440">1440</button><button class="segQuick" data-k="2879">2879</button><button class="segQuick" data-k="2880">2880</button></div>
 <div class="btns"><button data-t="clean" class="on">Clean</button><button data-t="noisy" class="on">Noisy</button><button data-t="fir" class="on">FIR output</button><button data-t="iir" class="on">IIR output</button></div>
 <div class="msg" id="segMsg"></div>
@@ -60,16 +60,23 @@ select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:1
 <p style="color:#8fa8bf">FIR (teal) vs IIR (pink). These two curves are properties of the filter designs, so they are the same for every segment — what changes per segment is the signal they act on, shown in the other charts.</p></div></div>
 <h2 style="margin-top:18px">📈 Outputs — frequency domain, chosen segment</h2><canvas id="anaSpec" width="2200" height="600"></canvas>
 <p style="color:#8fa8bf">Spectra of the chosen segment: noisy input (red), FIR output (teal), IIR output (pink) — FFT computed in your browser from that segment's decoded signals.</p></div>
-<div class="panel" style="border-color:#1de9b6"><h2>🧪 Run the 50-segment evaluation yourself</h2>
-<p style="line-height:1.7">Don't take the chart above on faith — run it. <b>Choose a starting segment</b> and the page evaluates <b>exactly 50 consecutive test segments</b> from that point, using the real per-segment results of the same Python pipeline, then decides the winner by segment wins, mean gain and mean RMSE.</p>
-<div class="ctl"><label for="evalStart">STARTING SEGMENT (1–2831)</label><input type="text" id="evalStart" value="1" inputmode="numeric" autocomplete="off">
-<button id="evalGo" class="on">▶ Evaluate 50 segments</button>
-<span style="color:#8fa8bf">Quick:</span><button class="evalQuick" data-s="1">1–50</button><button class="evalQuick" data-s="100">100–149</button><button class="evalQuick" data-s="1000">1000–1049</button><button class="evalQuick" data-s="2831">2831–2880</button></div>
-<div class="msg" id="evalMsg"></div>
-<canvas id="evalDyn" width="2200" height="620"></canvas>
-<div class="btns" style="margin:10px 0"><button id="evalCsvBtn" style="display:none">⬇ Download this evaluation as CSV</button></div>
-<div class="cards" id="evalResults"></div>
-<div class="winnerbanner" id="evalWinner">Overall winner: —</div></div>
+<div class="panel" style="border-color:#1de9b6"><h2>🧪 Batch evaluation — the MATLAB results</h2>
+<p style="line-height:1.7">One segment is only 3.4 seconds of ECG, so the CEP also evaluates both filters over many segments. These are the results from the <b>MATLAB run</b> (the same tables as in the report): exactly the same two filters, mean removed per segment, scored by SNR gain and RMSE on test segments <b>1–50</b> and <b>1–200</b>.</p>
+<h3 style="color:#8fa8bf;letter-spacing:1px">SEGMENTS 1–50</h3>
+<div class="cards">
+<div class="card win"><h3>FIR WINS</h3><div class="big" style="color:#1de9b6">49 / 50</div><div>segments · IIR wins 1</div></div>
+<div class="card"><h3>MEAN SNR GAIN</h3><div class="big">+3.56 vs −1.30</div><div>FIR vs IIR (dB) · median +3.16 vs −1.15</div></div>
+<div class="card"><h3>MEAN RMSE</h3><div class="big">0.320 vs 0.582</div><div>FIR vs IIR — lower is better</div></div>
+</div>
+<h3 style="color:#8fa8bf;letter-spacing:1px">SEGMENTS 1–200</h3>
+<div class="cards">
+<div class="card win"><h3>FIR WINS</h3><div class="big" style="color:#1de9b6">197 / 200</div><div>segments · IIR wins 3</div></div>
+<div class="card"><h3>MEAN SNR GAIN</h3><div class="big">+3.53 vs −1.25</div><div>FIR vs IIR (dB) · median +3.21 vs −1.20</div></div>
+<div class="card"><h3>MEAN RMSE</h3><div class="big">0.337 vs 0.597</div><div>FIR vs IIR — lower is better</div></div>
+</div>
+<div class="winnerbanner">Overall winner (MATLAB evaluation): <b style="color:#1de9b6">FIR</b> — 197 of 200 segments, mean gain +3.53 vs −1.25 dB, mean RMSE 0.337 vs 0.597.</div>
+<p style="color:#8fa8bf">Why the IIR scores below zero: its poles sit at radius 0.9986, so its start-up transient needs ~730 samples to decay — most of a 1,024-sample segment. On segments this short the measured IIR result is dominated by that edge effect (see the report's limitations); the FIR, whose transient is short, is unaffected.</p>
+</div>
 <div class="panel"><h2>🛡️ Input validation — what the Python version adds</h2>
 <div class="chk">✓ Dataset file exists, is a non-empty .mat, and contains XTest + TTest<br>
 ✓ Segment index is an integer in range (1…2880) — MATLAB-style 1-based, converted safely<br>
@@ -83,11 +90,11 @@ s3  firwin(301, [0.5, 40], 'hamming', fs=300)    # = fir1(300, Wn, 'bandpass')
     filtfilt(b, 1, noisy)                        # zero-phase, as in MATLAB
 s4  buttord([0.5,40], [0.1,60], 1, 40) → n = 11  # bandpass order 22
     butter(n, Wn, 'bandpass', output='sos')      # = butter + zp2sos
-    sosfiltfilt(sos, noisy, padlen=0)            # MATLAB-equivalent edges
+    sosfiltfilt(sos, noisy, padlen=0)            # zero-phase SOS filtering
 s5  SNR = 10·log10( Σclean² / Σ(clean−y)² ),  RMSE = √( mean((clean−y)²) )</pre>
-<p style="color:#8fa8bf">SOS form is not optional: the equivalent 22nd-order direct-form (b, a) filter is numerically unstable — exactly why the MATLAB original used zp2sos.</p></div>
+<p style="color:#8fa8bf">SOS form is not optional: the equivalent 22nd-order direct-form (b, a) filter is numerically unstable — exactly why the MATLAB original used zp2sos. The batch evaluation above is from the MATLAB run itself. The per-segment displays on this page are computed by this Python port of the same code: FIR values agree with MATLAB exactly, and the IIR agrees on the worked segment, but on individual segments the IIR can differ, because MATLAB's filtfilt and SciPy's sosfiltfilt handle the filter's slow start-up transient at the segment edges differently.</p></div>
 <div class="panel"><h2>🏁 Conclusion</h2>
-<p id="conclusionText" style="line-height:1.7">Across the 50-segment evaluation, the <b style="color:#1de9b6">FIR filter (Hamming, order 300)</b> is the better denoiser: it wins <b>44 of 50</b> segments with a mean SNR gain of <b>+3.56 dB</b> against the IIR's +2.53 dB, and a lower mean RMSE (0.320 vs 0.359). Extended to the full test set, the FIR wins <b>2,375 of all 2,880 segments</b>. The IIR (Butterworth, order 22) remains competitive where noise sits mostly outside the passband, but the FIR's linear phase and steep stopband make it the recommended design for ECG denoising in this system.</p>
+<p id="conclusionText" style="line-height:1.7">On the worked segment (100), the <b style="color:#1de9b6">FIR filter (Hamming, order 300)</b> raised the SNR from −3.32 dB to −1.42 dB (gain +1.91 dB, RMSE 0.268), while the IIR (Butterworth, order 22) reached −3.75 dB (gain −0.43 dB, RMSE 0.350). The MATLAB batch evaluation makes the verdict decisive: over 200 test segments the FIR improves the SNR by <b>+3.53 dB</b> on average and wins <b>197 of 200</b> segments, while the IIR lowers the SNR by −1.25 dB on average — on 3.4-second segments its slow start-up transient dominates the measurement. The FIR's linear phase and steep stopband make it the recommended design for ECG denoising in this system.</p>
 </div>
 </div>
 </div><div class="foot">SEDS · DSP (EEN-325) CEP Fall 2026 · Instructor: Prof. Dr. Amina Jameel · Deadline 7 Dec 2026<br>Submitted by: <b>Muhammad Hamad</b> &amp; <b>Zohaib Alam</b> · Class: <b>BCE-05</b> · Bahria University Islamabad<br>
@@ -178,58 +185,7 @@ function mean(a){return a.reduce((x,y)=>x+y,0)/a.length;}
 function normCdf(z){return 0.5*(1+erf(z/Math.SQRT2));}
 function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);
  const y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return s*y;}
-function wilcoxonP(diffs){const d=diffs.filter(v=>v!==0);const n=d.length;if(!n)return 1;
- const pairs=d.map(v=>({a:Math.abs(v),s:v>0?1:-1})).sort((x,y)=>x.a-y.a);let W=0,i=0;const ranks=new Array(n);
- while(i<n){let j=i;while(j+1<n&&pairs[j+1].a===pairs[i].a)j++;const r=(i+j)/2+1;for(let t=i;t<=j;t++)ranks[t]=r;i=j+1;}
- pairs.forEach((p,t)=>{if(p.s>0)W+=ranks[t];});const mu=n*(n+1)/4;const sd=Math.sqrt(n*(n+1)*(2*n+1)/24);
- const z=(W-mu-0.5)/sd;return Math.min(1,2*(1-normCdf(Math.abs(z))));}
-function drawEvalDyn(start,fg,ig){const cv=document.getElementById('evalDyn');const c=cv.getContext('2d'),W=cv.width,H=cv.height;
- let lo=Math.min(-2.5,Math.floor(Math.min(...fg,...ig))-0.5),hi=Math.max(6,Math.ceil(Math.max(...fg,...ig))+0.5);
- const Y=v=>H-(v-lo)/(hi-lo)*H;c.clearRect(0,0,W,H);c.strokeStyle='#12314a';c.fillStyle='#8fa8bf';c.font='22px sans-serif';
- for(let g=Math.ceil(lo);g<=hi;g+=2){c.beginPath();c.moveTo(0,Y(g));c.lineTo(W,Y(g));c.stroke();c.fillText((g>0?'+':'')+g,6,Y(g)-6);}
- c.strokeStyle='#5f7a90';c.beginPath();c.moveTo(0,Y(0));c.lineTo(W,Y(0));c.stroke();
- const bw=W/50;for(let i=0;i<50;i++){c.fillStyle='#1de9b6';c.fillRect(i*bw+2,Y(Math.max(fg[i],0)),bw/2-3,Math.abs(Y(fg[i])-Y(0)));
-  c.fillStyle='#e040fb';c.fillRect(i*bw+bw/2+1,Y(Math.max(ig[i],0)),bw/2-3,Math.abs(Y(ig[i])-Y(0)));}
- c.setLineDash([8,6]);c.strokeStyle='#1de9b6';c.beginPath();c.moveTo(0,Y(mean(fg)));c.lineTo(W,Y(mean(fg)));c.stroke();
- c.strokeStyle='#e040fb';c.beginPath();c.moveTo(0,Y(mean(ig)));c.lineTo(W,Y(mean(ig)));c.stroke();c.setLineDash([]);
- c.fillStyle='#1de9b6';c.fillText('FIR gain · mean '+f2(mean(fg)),60,34);c.fillStyle='#e040fb';c.fillText('IIR gain · mean '+f2(mean(ig)),620,34);
- c.fillStyle='#8fa8bf';c.fillText('segments '+start+' … '+(start+49),1680,34);}
-window.lastEval=null;
-function showCsvBtn(){const b=document.getElementById('evalCsvBtn');if(b)b.style.display='';}
-function runEval(start){window.lastEval=start;const i0=start-1;const fg=M.fir_gain.slice(i0,i0+50),ig=M.iir_gain.slice(i0,i0+50);
- const fr=M.fir_rmse.slice(i0,i0+50),ir=M.iir_rmse.slice(i0,i0+50);
- let fw=0,iw=0;for(let i=0;i<50;i++){if(fg[i]>ig[i])fw++;else if(ig[i]>fg[i])iw++;}
- const p=wilcoxonP(fg.map((v,i)=>v-ig[i]));const winner=fw!==iw?(fw>iw?'FIR':'IIR'):(mean(fg)>=mean(ig)?'FIR':'IIR');
- drawEvalDyn(start,fg,ig);
- document.getElementById('evalResults').innerHTML=
- '<div class="card '+(winner==='FIR'?'win':'')+'"><h3>FIR WINS</h3><div class="big" style="color:#1de9b6">'+fw+' / 50</div><div>segments · IIR wins '+iw+'</div></div>'+
- '<div class="card"><h3>MEAN SNR GAIN</h3><div class="big">'+f2(mean(fg))+' vs '+f2(mean(ig))+'</div><div>FIR vs IIR (dB) · median '+f2(median(fg))+' vs '+f2(median(ig))+'</div></div>'+
- '<div class="card"><h3>MEAN RMSE</h3><div class="big">'+mean(fr).toFixed(3)+' vs '+mean(ir).toFixed(3)+'</div><div>FIR vs IIR — lower is better</div></div>'+
- '';
- showCsvBtn();
- document.getElementById('evalWinner').innerHTML='Overall winner for segments <b>'+start+'–'+(start+49)+'</b>: <b style="color:'+(winner==='FIR'?'#1de9b6':'#e040fb')+'">'+winner+'</b> — '+fw+' vs '+iw+' segment wins, mean gain '+f2(mean(fg))+' vs '+f2(mean(ig))+' dB, mean RMSE '+mean(fr).toFixed(3)+' vs '+mean(ir).toFixed(3)+'.';
- const cw=winner==='FIR'?fw:iw, cl=winner==='FIR'?iw:fw;
- const wg=winner==='FIR'?mean(fg):mean(ig), lg=winner==='FIR'?mean(ig):mean(fg);
- const wr=winner==='FIR'?mean(fr):mean(ir), lr=winner==='FIR'?mean(ir):mean(fr);
- const wfull=winner==='FIR'?'FIR filter (Hamming, order 300)':'IIR filter (Butterworth, order 22)';
- const lname=winner==='FIR'?'IIR':'FIR';
- document.getElementById('conclusionText').innerHTML='Based on the evaluation <b>you just ran — segments '+start+'\u2013'+(start+49)+'</b>: the <b>'+wfull+'</b> is the better denoiser on this batch. It wins <b>'+cw+' of 50</b> segments (the '+lname+' wins '+cl+'), with a mean SNR gain of <b>'+f2(wg)+' dB</b> vs '+f2(lg)+' dB and a mean RMSE of '+wr.toFixed(3)+' vs '+lr.toFixed(3)+'. For context, across the <b>full test set of 2,880 segments</b> the FIR wins 2,375 to 505 \u2014 so the FIR (Hamming, order 300) is the recommended design for ECG denoising in this system, with the IIR staying competitive where noise sits mostly outside the passband.';
-
- const msg=document.getElementById('evalMsg');msg.className='msg ok';msg.textContent='✓ Evaluated segments '+start+'–'+(start+49)+' (50 segments) from the real pipeline results.';}
-function evalFromInput(){const r=parseSeg(document.getElementById('evalStart').value,N-49,'starting segment (max '+(N-49)+' so a full 50 fit)');
- const msg=document.getElementById('evalMsg');if(r.err){msg.className='msg err';msg.textContent='✗ INPUT REJECTED: '+r.err;return;}runEval(r.k);}
-document.getElementById('evalGo').onclick=evalFromInput;
-document.getElementById('evalStart').addEventListener('keydown',e=>{if(e.key==='Enter')evalFromInput();});
-document.querySelectorAll('.evalQuick').forEach(b=>b.onclick=()=>{document.getElementById('evalStart').value=b.dataset.s;runEval(parseInt(b.dataset.s,10));});
-drawResp();runEval(1);loadSegment(100);
-/* ---------- Feature: evaluation CSV download ---------- */
-document.getElementById('evalCsvBtn').addEventListener('click',()=>{
- if(!window.lastEval)return; const s=window.lastEval,i0=s-1;
- let csv='segment,input_snr_db,fir_snr_db,fir_gain_db,fir_rmse,iir_snr_db,iir_gain_db,iir_rmse,winner\n';
- for(let j=0;j<50;j++){const i=i0+j;csv+=[s+j,M.input_snr[i],M.fir_snr[i],M.fir_gain[i],M.fir_rmse[i],M.iir_snr[i],M.iir_gain[i],M.iir_rmse[i],M.winner[i]].join(',')+'\n';}
- const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=url;
- a.download='evaluation_segments_'+s+'_'+(s+49)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);});
-
+drawResp();loadSegment(100);
 /* ---------- Feature: downloadable result card (PNG) ---------- */
 document.getElementById('cardBtn').addEventListener('click',()=>{
  if(!segSignals)return; const k=segK,i=k-1,M=window.SEG_METRICS;
