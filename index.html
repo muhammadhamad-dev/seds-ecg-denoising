@@ -23,7 +23,7 @@ pre{background:#03070c;padding:16px;border-radius:12px;overflow:auto;color:#a7f3
 .msg{min-height:22px;font-weight:600;margin:6px 0}.msg.err{color:#ff8a80}.msg.ok{color:#1de9b6}
 .winnerbanner{margin-top:14px;padding:14px 18px;border:1px solid #1de9b6;border-radius:12px;background:#0a2018;font-size:17px}
 select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:10px;padding:10px}</style></head><body>
-<div class="hero"><span class="badge">BAHRIA UNIVERSITY · DSP EEN-325 · CEP FALL 2026 · BEE-6A</span>
+<div class="hero"><span class="badge">BAHRIA UNIVERSITY · DSP EEN-325 · CEP FALL 2026 · BCE-05</span>
 <h1>SEDS — ECG Denoising, Python Edition</h1>
 <p class="sub" style="margin-top:2px">Submitted by: <b style="color:#e8f6ff">Muhammad Hamad</b> &amp; <b style="color:#e8f6ff">Zohaib Alam</b> · Class: <b style="color:#e8f6ff">BCE-05</b> · Instructor: Prof. Dr. Amina Jameel</p>
 <p class="sub">A faithful Python conversion of the original MATLAB CEP (<b>Main.m → s1…s5</b>), on the real PhysioNet MIT-BIH dataset — <b>Fs 300 Hz · 1024 samples · all 2,880 test segments</b> — with <b style="color:#1de9b6">full input validation</b> and a <b style="color:#1de9b6">live segment input: you pick the segment</b>. FIR Hamming order 300 vs IIR Butterworth order 22 (buttord) · bandpass 0.5–40 Hz · zero-phase.</p></div>
@@ -61,7 +61,7 @@ select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:1
 <h2 style="margin-top:18px">📈 Outputs — frequency domain, chosen segment</h2><canvas id="anaSpec" width="2200" height="600"></canvas>
 <p style="color:#8fa8bf">Spectra of the chosen segment: noisy input (red), FIR output (teal), IIR output (pink) — FFT computed in your browser from that segment's decoded signals.</p></div>
 <div class="panel" style="border-color:#1de9b6"><h2>🧪 Run the 50-segment evaluation yourself</h2>
-<p style="line-height:1.7">Don't take the chart above on faith — run it. <b>Choose a starting segment</b> and the page evaluates <b>exactly 50 consecutive test segments</b> from that point, using the real per-segment results of the same Python pipeline, then decides the winner by segment wins, mean gain, mean RMSE and a Wilcoxon signed-rank test.</p>
+<p style="line-height:1.7">Don't take the chart above on faith — run it. <b>Choose a starting segment</b> and the page evaluates <b>exactly 50 consecutive test segments</b> from that point, using the real per-segment results of the same Python pipeline, then decides the winner by segment wins, mean gain and mean RMSE.</p>
 <div class="ctl"><label for="evalStart">STARTING SEGMENT (1–2831)</label><input type="text" id="evalStart" value="1" inputmode="numeric" autocomplete="off">
 <button id="evalGo" class="on">▶ Evaluate 50 segments</button>
 <span style="color:#8fa8bf">Quick:</span><button class="evalQuick" data-s="1">1–50</button><button class="evalQuick" data-s="100">100–149</button><button class="evalQuick" data-s="1000">1000–1049</button><button class="evalQuick" data-s="2831">2831–2880</button></div>
@@ -69,7 +69,7 @@ select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:1
 <canvas id="evalDyn" width="2200" height="620"></canvas>
 <div class="btns" style="margin:10px 0"><button id="evalCsvBtn" style="display:none">⬇ Download this evaluation as CSV</button></div>
 <div class="cards" id="evalResults"></div>
-<div class="winnerbanner" id="evalWinner">Overall winner: —</div><p style="color:#8fa8bf">The p-value above is the browser's normal approximation of the Wilcoxon signed-rank test. For the default batch (segments 1–50), the exact Python/SciPy value is p = 8.0×10⁻¹⁰ — same conclusion.</p></div>
+<div class="winnerbanner" id="evalWinner">Overall winner: —</div></div>
 <div class="panel"><h2>🛡️ Input validation — what the Python version adds</h2>
 <div class="chk">✓ Dataset file exists, is a non-empty .mat, and contains XTest + TTest<br>
 ✓ Segment index is an integer in range (1…2880) — MATLAB-style 1-based, converted safely<br>
@@ -87,7 +87,7 @@ s4  buttord([0.5,40], [0.1,60], 1, 40) → n = 11  # bandpass order 22
 s5  SNR = 10·log10( Σclean² / Σ(clean−y)² ),  RMSE = √( mean((clean−y)²) )</pre>
 <p style="color:#8fa8bf">SOS form is not optional: the equivalent 22nd-order direct-form (b, a) filter is numerically unstable — exactly why the MATLAB original used zp2sos.</p></div>
 <div class="panel"><h2>🏁 Conclusion</h2>
-<p id="conclusionText" style="line-height:1.7">Across the 50-segment evaluation, the <b style="color:#1de9b6">FIR filter (Hamming, order 300)</b> is the better denoiser: it wins <b>44 of 50</b> segments with a mean SNR gain of <b>+3.56 dB</b> against the IIR's +2.53 dB, and a lower mean RMSE (0.320 vs 0.359) — a difference the Wilcoxon signed-rank test confirms as statistically decisive (exact p = 8.0×10⁻¹⁰). Extended to the full test set, the FIR wins <b>2,375 of all 2,880 segments</b>. The IIR (Butterworth, order 22) remains competitive where noise sits mostly outside the passband, but the FIR's linear phase and steep stopband make it the recommended design for ECG denoising in this system.</p>
+<p id="conclusionText" style="line-height:1.7">Across the 50-segment evaluation, the <b style="color:#1de9b6">FIR filter (Hamming, order 300)</b> is the better denoiser: it wins <b>44 of 50</b> segments with a mean SNR gain of <b>+3.56 dB</b> against the IIR's +2.53 dB, and a lower mean RMSE (0.320 vs 0.359). Extended to the full test set, the FIR wins <b>2,375 of all 2,880 segments</b>. The IIR (Butterworth, order 22) remains competitive where noise sits mostly outside the passband, but the FIR's linear phase and steep stopband make it the recommended design for ECG denoising in this system.</p>
 </div>
 </div>
 </div><div class="foot">SEDS · DSP (EEN-325) CEP Fall 2026 · Instructor: Prof. Dr. Amina Jameel · Deadline 7 Dec 2026<br>Submitted by: <b>Muhammad Hamad</b> &amp; <b>Zohaib Alam</b> · Class: <b>BCE-05</b> · Bahria University Islamabad<br>
@@ -205,7 +205,7 @@ function runEval(start){window.lastEval=start;const i0=start-1;const fg=M.fir_ga
  '<div class="card '+(winner==='FIR'?'win':'')+'"><h3>FIR WINS</h3><div class="big" style="color:#1de9b6">'+fw+' / 50</div><div>segments · IIR wins '+iw+'</div></div>'+
  '<div class="card"><h3>MEAN SNR GAIN</h3><div class="big">'+f2(mean(fg))+' vs '+f2(mean(ig))+'</div><div>FIR vs IIR (dB) · median '+f2(median(fg))+' vs '+f2(median(ig))+'</div></div>'+
  '<div class="card"><h3>MEAN RMSE</h3><div class="big">'+mean(fr).toFixed(3)+' vs '+mean(ir).toFixed(3)+'</div><div>FIR vs IIR — lower is better</div></div>'+
- '<div class="card"><h3>WILCOXON P (APPROX)</h3><div class="big">'+(p<0.001?p.toExponential(1):p.toFixed(3))+'</div><div>signed-rank test on the 50 paired gains</div></div>';
+ '';
  showCsvBtn();
  document.getElementById('evalWinner').innerHTML='Overall winner for segments <b>'+start+'–'+(start+49)+'</b>: <b style="color:'+(winner==='FIR'?'#1de9b6':'#e040fb')+'">'+winner+'</b> — '+fw+' vs '+iw+' segment wins, mean gain '+f2(mean(fg))+' vs '+f2(mean(ig))+' dB, mean RMSE '+mean(fr).toFixed(3)+' vs '+mean(ir).toFixed(3)+'.';
  const cw=winner==='FIR'?fw:iw, cl=winner==='FIR'?iw:fw;
@@ -213,7 +213,7 @@ function runEval(start){window.lastEval=start;const i0=start-1;const fg=M.fir_ga
  const wr=winner==='FIR'?mean(fr):mean(ir), lr=winner==='FIR'?mean(ir):mean(fr);
  const wfull=winner==='FIR'?'FIR filter (Hamming, order 300)':'IIR filter (Butterworth, order 22)';
  const lname=winner==='FIR'?'IIR':'FIR';
- document.getElementById('conclusionText').innerHTML='Based on the evaluation <b>you just ran — segments '+start+'\u2013'+(start+49)+'</b>: the <b>'+wfull+'</b> is the better denoiser on this batch. It wins <b>'+cw+' of 50</b> segments (the '+lname+' wins '+cl+'), with a mean SNR gain of <b>'+f2(wg)+' dB</b> vs '+f2(lg)+' dB and a mean RMSE of '+wr.toFixed(3)+' vs '+lr.toFixed(3)+' (Wilcoxon signed-rank p \u2248 '+(p<0.001?p.toExponential(1):p.toFixed(3))+'). For context, across the <b>full test set of 2,880 segments</b> the FIR wins 2,375 to 505 \u2014 so the FIR (Hamming, order 300) is the recommended design for ECG denoising in this system, with the IIR staying competitive where noise sits mostly outside the passband.';
+ document.getElementById('conclusionText').innerHTML='Based on the evaluation <b>you just ran — segments '+start+'\u2013'+(start+49)+'</b>: the <b>'+wfull+'</b> is the better denoiser on this batch. It wins <b>'+cw+' of 50</b> segments (the '+lname+' wins '+cl+'), with a mean SNR gain of <b>'+f2(wg)+' dB</b> vs '+f2(lg)+' dB and a mean RMSE of '+wr.toFixed(3)+' vs '+lr.toFixed(3)+'. For context, across the <b>full test set of 2,880 segments</b> the FIR wins 2,375 to 505 \u2014 so the FIR (Hamming, order 300) is the recommended design for ECG denoising in this system, with the IIR staying competitive where noise sits mostly outside the passband.';
 
  const msg=document.getElementById('evalMsg');msg.className='msg ok';msg.textContent='✓ Evaluated segments '+start+'–'+(start+49)+' (50 segments) from the real pipeline results.';}
 function evalFromInput(){const r=parseSeg(document.getElementById('evalStart').value,N-49,'starting segment (max '+(N-49)+' so a full 50 fit)');
