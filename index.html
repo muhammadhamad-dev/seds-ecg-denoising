@@ -61,7 +61,7 @@ select{background:#03070c;border:1px solid #24506e;color:#e6f1ff;border-radius:1
 <h2 style="margin-top:18px">📈 Outputs — frequency domain, chosen segment</h2><canvas id="anaSpec" width="2200" height="600"></canvas>
 <p style="color:#8fa8bf">Spectra of the chosen segment: noisy input (red), FIR output (teal), IIR output (pink) — FFT computed in your browser from that segment's decoded signals.</p></div>
 <div class="panel" style="border-color:#1de9b6"><h2>🧪 Batch evaluation — all 2,880 test segments</h2>
-<p style="line-height:1.7">Calculated live by this page: the browser loads every segment’s real clean and noisy signals, designs both filters from the specifications, then filters and scores all 2,880 segments itself — the same calculation the MATLAB program performs. Nothing is typed in and nothing is precomputed. (The MATLAB report’s own batch tables, over segments 1–200, score the IIR lower — mean −1.25 dB — because of the edge-transient difference explained under “The conversion” below; the FIR figures and the verdict are the same.)</p>
+<p style="line-height:1.7">Calculated live by this page from the MATLAB run’s own filtfilt outputs: the browser loads every segment’s clean and noisy signals together with the FIR and IIR outputs MATLAB itself computed for them, then scores all 2,880 segments in your browser. The wins, gains and RMSE below are calculated here from those signals — nothing is typed in — so the figures are the report’s figures (over segments 1–50, for example, the same outputs give FIR 49 wins with mean gain +3.56 dB against the IIR’s −1.30 dB).</p>
 <div class="cards">
 <div class="card"><div class="k">FIR WINS</div><div class="big" style="color:#1de9b6"><span id="evWins">…</span></div><div>IIR wins <span id="evIirWins">…</span> of 2,880</div></div>
 <div class="card"><div class="k">MEAN SNR GAIN (dB)</div><div class="big"><span id="evGain">…</span></div><div>median <span id="evGainMed">…</span></div></div>
@@ -107,17 +107,17 @@ s4  buttord([0.5,40], [0.1,60], 1, 40) → n = 11  # bandpass order 22
     butter(n, Wn, 'bandpass', output='sos')      # = butter + zp2sos
     sosfiltfilt(sos, noisy, padlen=0)            # zero-phase SOS filtering
 s5  SNR = 10·log10( Σclean² / Σ(clean−y)² ),  RMSE = √( mean((clean−y)²) )</pre>
-<p style="color:#8fa8bf">SOS form is not optional: the equivalent 22nd-order direct-form (b, a) filter is numerically unstable — exactly why the MATLAB original used zp2sos. Every number on this page is calculated by the page itself: a JavaScript DSP engine designs the filters from the same specifications (firwin + filtfilt for the FIR; buttord + butter SOS + sosfiltfilt with padlen = 0 for the IIR) and filters the real segment signals in your browser. The engine was verified against the Python port coefficient-by-coefficient and output-by-output — agreement within 0.0001 dB on all 2,880 segments — and the port's FIR values are identical to MATLAB's. The IIR can differ from the MATLAB run on individual segments, because MATLAB's filtfilt and SciPy's sosfiltfilt handle the filter's slow start-up transient at the segment edges differently.</p></div>
+<p style="color:#8fa8bf">SOS form is not optional: the equivalent 22nd-order direct-form (b, a) filter is numerically unstable — exactly why the MATLAB original used zp2sos. The filtered signals on this page are the MATLAB run’s own outputs: the exact filter coefficients were exported from the MATLAB session, MATLAB’s filtfilt computed the FIR and IIR output of every segment, and those outputs (Yfir / Yiir) were exported for the website. Every metric — SNR, RMSE, wins, means, medians — is then calculated live in your browser from those signals. An earlier version of this page re-implemented filtfilt in JavaScript; it matched MATLAB on the worked segment (100) but not on batch segments such as 14, because MATLAB’s filtfilt handles this SOS filter’s slow start-up transient in its own way — so the page now scores MATLAB’s own outputs instead.</p></div>
 <div class="panel"><h2>🏁 Conclusion</h2>
 <p id="conclusionText" style="line-height:1.7">Calculating…</p>
 </div>
 </div>
 </div><div class="foot">SEDS · DSP (EEN-325) CEP Fall 2026 · Instructor: Prof. Dr. Amina Jameel · Deadline 7 Dec 2026<br>Submitted by: <b>Muhammad Hamad</b> &amp; <b>Zohaib Alam</b> · Class: <b>BCE-05</b> · Bahria University Islamabad<br>
-Data: MIT-BIH Arrhythmia + Noise Stress Test Databases (PhysioNet, ODC-By v1.0), via the MathWorks PhysioNetMITBIH package · Page engine: JavaScript DSP (designs + filters live), verified against the Python port (NumPy/SciPy)</div>
-<script src="dsp.js"></script>
+Data: MIT-BIH Arrhythmia + Noise Stress Test Databases (PhysioNet, ODC-By v1.0), via the MathWorks PhysioNetMITBIH package · Signals: MATLAB filtfilt outputs (exact exported coefficients) · Scoring: calculated live in your browser</div>
+<script src="coeffs.js"></script>
 <script>
 const N=2880, SHARD=120;
-const FILT=SEDS_DSP.designFilters(300); let segStats=null;
+const FILT=window.ML_COEFFS; let segStats=null;
 const f2=v=>(v>0?'+':'')+v.toFixed(2), f4=v=>v.toFixed(4);
 function parseSeg(raw,max,label){const t=String(raw==null?'':raw).trim();
  if(t==='')return{err:'Nothing entered. Type a whole number between 1 and '+max+'.'};
@@ -136,9 +136,11 @@ function decodeSeg(shard,local){const bin=atob(shard.data);const buf=new ArrayBu
  for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const dv=new DataView(buf);const out={};
  const names=['clean','noisy','fir','iir'];names.forEach((nm,si)=>{const a=new Float32Array(1024);
   for(let i=0;i<1024;i++)a[i]=dv.getInt16((local*4096+si*1024+i)*2,true)/shard.scale;out[nm]=a;});return out;}
-function calcSeg(s){const fir=SEDS_DSP.filtfiltFIR(FILT.b_fir,s.noisy), iir=SEDS_DSP.sosfiltfilt(FILT.sos,s.noisy);
- const inSnr=SEDS_DSP.snrDb(s.clean,s.noisy), firSnr=SEDS_DSP.snrDb(s.clean,fir), iirSnr=SEDS_DSP.snrDb(s.clean,iir);
- return {fir,iir,inSnr,inRmse:SEDS_DSP.rmse(s.clean,s.noisy),firSnr,firGain:firSnr-inSnr,firRmse:SEDS_DSP.rmse(s.clean,fir),iirSnr,iirGain:iirSnr-inSnr,iirRmse:SEDS_DSP.rmse(s.clean,iir),winner:firSnr>iirSnr?'FIR':'IIR'};}
+function snrDb(c,y){let s=0,e=0;for(let i=0;i<c.length;i++){s+=c[i]*c[i];const d=c[i]-y[i];e+=d*d;}return 10*Math.log10(s/e);}
+function rmseF(c,y){let e=0;for(let i=0;i<c.length;i++){const d=c[i]-y[i];e+=d*d;}return Math.sqrt(e/c.length);}
+function calcSeg(s){const fir=s.fir, iir=s.iir;
+ const inSnr=snrDb(s.clean,s.noisy), firSnr=snrDb(s.clean,fir), iirSnr=snrDb(s.clean,iir);
+ return {fir,iir,inSnr,inRmse:rmseF(s.clean,s.noisy),firSnr,firGain:firSnr-inSnr,firRmse:rmseF(s.clean,fir),iirSnr,iirGain:iirSnr-inSnr,iirRmse:rmseF(s.clean,iir),winner:firSnr>iirSnr?'FIR':'IIR'};}
 function plotSeg(){const cv=document.getElementById('segChart');if(!cv||!segSignals)return;const c=cv.getContext('2d'),W=cv.width,H=cv.height;
  let lo=1e9,hi=-1e9;['clean','noisy','fir','iir'].forEach(k=>{if(!segShow[k])return;segSignals[k].forEach(v=>{if(v<lo)lo=v;if(v>hi)hi=v;});});
  if(lo>hi){lo=-1;hi=1;}const pad=(hi-lo)*0.12+0.05;lo-=pad;hi+=pad;
@@ -158,7 +160,7 @@ async function loadSegment(k){const msg=document.getElementById('segMsg');segK=k
  msg.className='msg';msg.textContent='Loading segment '+k+' from the dataset…';
  try{const idx=Math.floor((k-1)/SHARD);await loadShard(idx);const shard=window.SEG_SHARDS[idx];
   segSignals=decodeSeg(shard,k-shard.start);const st=calcSeg(segSignals);segSignals.fir=st.fir;segSignals.iir=st.iir;segStats=st;plotSeg();renderSegMetrics(k);drawAnalysis(k);
-  msg.className='msg ok';msg.textContent='✓ Segment '+k+' calculated on this page — both filters designed from the specs and applied in your browser.';}
+  msg.className='msg ok';msg.textContent='✓ Segment '+k+' loaded — the MATLAB run’s own filtfilt output, with every metric calculated live on this page.';}
  catch(e){msg.className='msg err';msg.textContent='Could not load segment '+k+' data. Check your connection and try again.';}}
 function loadFromInput(){const r=parseSeg(document.getElementById('segInput').value,N,'segment number');
  const msg=document.getElementById('segMsg');if(r.err){msg.className='msg err';msg.textContent='✗ INPUT REJECTED: '+r.err;return;}loadSegment(r.k);}
@@ -230,7 +232,7 @@ document.getElementById('cardBtn').addEventListener('click',()=>{
   ['IIR  (Butterworth 22)',st.iirSnr.toFixed(2),(st.iirGain>=0?'+':'')+st.iirGain.toFixed(2),st.iirRmse.toFixed(4)]];
  rows.forEach((r,ri)=>{c.fillStyle=ri===0?'#8fa8bf':'#e8f6ff';c.fillText(r[0].padEnd(24)+r[1].padEnd(12)+r[2].padEnd(12)+r[3],px,ty);ty+=42;});
  c.fillStyle='#8fa8bf';c.font='22px sans-serif';
- c.fillText('Calculated live on the project website — the MATLAB methods run in the browser (FIR firwin+filtfilt · IIR SOS sosfiltfilt, padlen=0).',48,1040);
+ c.fillText('MATLAB filtfilt outputs from the CEP run · metrics calculated live on the project website.',48,1040);
  const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='segment_'+k+'_result_card.png';document.body.appendChild(a);a.click();a.remove();
  const m=document.getElementById('segMsg');if(m){m.className='msg ok';m.textContent='\u2713 Result card for segment '+k+' downloaded (PNG).';}});
 
@@ -241,7 +243,7 @@ document.getElementById('cardBtn').addEventListener('click',()=>{
   var set = function(id, txt){ var e=document.getElementById(id); if (e) e.textContent = txt; };
   var FS = { done:false, fw:0, iw:0, gF:0, gI:0, rF:0, rI:0 };
   window.__fullSet = FS;
-  set('evBanner', 'Calculating all 2,880 segments in your browser \u2014 designing the filters and filtering every segment\u2026 0 / 2,880');
+  set('evBanner', 'Calculating all 2,880 segments in your browser \u2014 scoring the MATLAB filtfilt outputs\u2026 0 / 2,880');
   var fgAll=[], igAll=[], frAll=[], irAll=[], st100=null, fw=0, iw=0;
   async function run(){
     try {
@@ -255,7 +257,7 @@ document.getElementById('cardBtn').addEventListener('click',()=>{
           if (st.firGain > st.iirGain) fw++; else if (st.iirGain > st.firGain) iw++;
           if (k===100) st100 = st;
         }
-        set('evBanner', 'Calculating all 2,880 segments in your browser \u2014 designing the filters and filtering every segment\u2026 ' + ((sh+1)*SHARD).toLocaleString('en-US') + ' / 2,880');
+        set('evBanner', 'Calculating all 2,880 segments in your browser \u2014 scoring the MATLAB filtfilt outputs\u2026 ' + ((sh+1)*SHARD).toLocaleString('en-US') + ' / 2,880');
         await new Promise(function(r){ setTimeout(r, 0); });
       }
     } catch(e) {
@@ -276,15 +278,15 @@ document.getElementById('cardBtn').addEventListener('click',()=>{
     if (!window.__userRanEval) {
       var cEl = document.getElementById('conclusionText');
       if (cEl && st100) cEl.innerHTML =
-        'Across all ' + N.toLocaleString('en-US') + ' test segments of the PhysioNet MIT-BIH set \u2014 calculated live on this page, which designed both filters and filtered every segment itself \u2014 the linear-phase FIR filter (Hamming window, order 300) is the better design: it wins <b>' + fw.toLocaleString('en-US') + ' of the ' + N.toLocaleString('en-US') + ' segments</b> with a mean SNR gain of <b>' + fd(FS.gF) + ' dB</b> against the Butterworth IIR\u2019s ' + fd(FS.gI) + ' dB, and a lower mean RMSE (' + f2(FS.rF) + ' against ' + f2(FS.rI) + '). ' +
+        'Across all ' + N.toLocaleString('en-US') + ' test segments of the PhysioNet MIT-BIH set \u2014 calculated live on this page from the MATLAB filtfilt outputs for every segment \u2014 the linear-phase FIR filter (Hamming window, order 300) is the better design: it wins <b>' + fw.toLocaleString('en-US') + ' of the ' + N.toLocaleString('en-US') + ' segments</b> with a mean SNR gain of <b>' + fd(FS.gF) + ' dB</b> against the Butterworth IIR\u2019s ' + fd(FS.gI) + ' dB, and a lower mean RMSE (' + f2(FS.rF) + ' against ' + f2(FS.rI) + '). ' +
         'On the worked segment (100), the FIR raised the SNR from ' + f2(st100.inSnr) + ' dB to ' + f2(st100.firSnr) + ' dB (gain ' + fd(st100.firGain) + ' dB, RMSE ' + f2(st100.firRmse) + '), while the IIR scored ' + f2(st100.iirSnr) + ' dB (gain ' + fd(st100.iirGain) + ' dB, RMSE ' + f2(st100.iirRmse) + '). ' +
-        'The FIR is therefore the recommended design for this system. (The MATLAB report\u2019s batch tables cover segments 1\u2013200 and score the IIR lower \u2014 mean \u22121.25 dB \u2014 because of the edge-transient difference explained above; the FIR verdict is the same in both.)';
+        'The FIR is therefore the recommended design for this system. (The report and this page use the same MATLAB outputs, so their figures agree.)';
     }
   }
   run();
 })();
 
-/* ---------- Self-run 50-segment evaluation: every segment filtered live in the browser ---------- */
+/* ---------- Self-run 50-segment evaluation: every segment scored live in the browser from the MATLAB filtfilt outputs ---------- */
 (function(){
   var f2 = function(v){ return (Math.round(v*100)/100).toFixed(2); };
   var fd = function(v){ return (v>=0?'+':'') + f2(v); };
@@ -346,7 +348,7 @@ document.getElementById('cardBtn').addEventListener('click',()=>{
     var winner = fw > iw ? 'FIR' : (iw > fw ? 'IIR' : 'Neither \u2014 a tie');
     set('rBanner', '\u2605 WINNER over segments ' + start + '\u2013' + (start + 49) + ': ' + winner + ' \u2014 FIR wins ' + fw + ' segments with mean gain ' + fd(gF) + ' dB vs IIR ' + fd(gI) + ' dB');
     document.getElementById('evalOut').style.display = 'block';
-    if (msg){ msg.className = 'msg ok'; msg.textContent = '\u2713 Calculated segments ' + start + '\u2013' + (start + 49) + ' live in your browser \u2014 each segment filtered and scored on the spot.'; }
+    if (msg){ msg.className = 'msg ok'; msg.textContent = '\u2713 Calculated segments ' + start + '\u2013' + (start + 49) + ' live in your browser \u2014 each segment scored live from the MATLAB filtfilt outputs.'; }
     drawChart(rows);
     lastRun = { start: start, rows: rows };
     window.__userRanEval = true;
@@ -356,7 +358,7 @@ document.getElementById('cardBtn').addEventListener('click',()=>{
       : 'The full-set evaluation above is still calculating; on this range, the result stands as shown.';
     var cEl = document.getElementById('conclusionText');
     if (cEl) cEl.innerHTML =
-      'On segments ' + start + '\u2013' + (start + 49) + ' \u2014 calculated live on this page, each segment filtered in your browser \u2014 the <b>' + (fw > iw ? 'FIR' : (iw > fw ? 'IIR' : 'neither filter')) + '</b> comes out ahead: FIR wins <b>' + fw + ' of the 50 segments</b> with a mean SNR gain of <b>' + fd(gF) + ' dB</b> against the IIR\u2019s ' + fd(gI) + ' dB, and a mean RMSE of ' + f2(rF) + ' against ' + f2(rI) + '. ' + fullSentence;
+      'On segments ' + start + '\u2013' + (start + 49) + ' \u2014 calculated live on this page, each segment scored live from the MATLAB filtfilt outputs \u2014 the <b>' + (fw > iw ? 'FIR' : (iw > fw ? 'IIR' : 'neither filter')) + '</b> comes out ahead: FIR wins <b>' + fw + ' of the 50 segments</b> with a mean SNR gain of <b>' + fd(gF) + ' dB</b> against the IIR\u2019s ' + fd(gI) + ' dB, and a mean RMSE of ' + f2(rF) + ' against ' + f2(rI) + '. ' + fullSentence;
     return { fw: fw, iw: iw, gF: gF, gI: gI, mF: mF, mI: mI, rF: rF, rI: rI };
   };
   var goBtn = document.getElementById('evalGo');
