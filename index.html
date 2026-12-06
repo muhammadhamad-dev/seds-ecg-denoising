@@ -129,7 +129,7 @@ const segShow={clean:1,noisy:1,fir:1,iir:1}; let segSignals=null, segK=100;
 const loadedShards={};
 function loadShard(idx){if(loadedShards[idx])return loadedShards[idx];
  loadedShards[idx]=new Promise((res,rej)=>{if(window.SEG_SHARDS&&window.SEG_SHARDS[idx])return res();
-  const s=document.createElement('script');s.src='seg_shards/seg_'+String(idx).padStart(3,'0')+'.js';
+  const s=document.createElement('script');s.src='seg_shards/seg_'+String(idx).padStart(3,'0')+'.js?v=ml1';
   s.onload=()=>res();s.onerror=()=>rej(new Error('shard load failed'));document.head.appendChild(s);});
  return loadedShards[idx];}
 function decodeSeg(shard,local){const bin=atob(shard.data);const buf=new ArrayBuffer(bin.length);const u8=new Uint8Array(buf);
